@@ -36,5 +36,26 @@
         android:id="@+id/mapview"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/appBar"/>
+        android:layout_below="@id/appBar">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/gpsButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/ic_gps_button"
+            android:layout_centerVertical="true"
+            android:layout_alignParentRight="true">
+        </androidx.appcompat.widget.AppCompatButton>
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/traceButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/ic_trace_button"
+            android:layout_centerVertical="true"
+            android:layout_below="@+id/gpsButton"
+            android:layout_alignParentRight="true"
+            android:layout_marginTop="16dp">
+        </androidx.appcompat.widget.AppCompatButton>
+    </com.yandex.mapkit.mapview.MapView>
+
 </RelativeLayout>

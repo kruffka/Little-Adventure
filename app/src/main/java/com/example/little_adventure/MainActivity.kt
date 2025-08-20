@@ -1,4 +1,5 @@
 package com.example.little_adventure
+import android.Manifest
 import android.os.Bundle
 import android.widget.Toast
 import com.yandex.mapkit.Animation
@@ -38,25 +39,105 @@ import com.yandex.mapkit.search.SearchManagerType
 import com.yandex.mapkit.search.BusinessObjectMetadata
 import android.util.Log
 import android.content.Context
+import android.content.pm.PackageManager
 import android.view.Gravity
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.DrawableRes
+import androidx.appcompat.widget.AppCompatButton
 import com.yandex.mapkit.layers.GeoObjectTapEvent
 import com.yandex.mapkit.layers.GeoObjectTapListener
+import androidx.core.app.ActivityCompat
+import com.yandex.mapkit.location.Location
+import com.yandex.mapkit.location.LocationManager
+
+
+// geo location start
+import com.yandex.mapkit.user_location.UserLocationLayer
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
+
+
+// geo location end
 
 const val ZOOM_BOUNDARY = 16.4f
 
 
 class MainActivity : AppCompatActivity(), CameraListener {
+    private fun checkLocationPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED) {
+            // Запрашиваем разрешение
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                LOCATION_PERMISSION_REQUEST_CODE
+            )
+        } else {
+            // Разрешение уже есть, запускаем обновление местоположения
+            checkUserLocation()
+        }
+    }
 
+    private fun checkUserLocation() {
+        if (ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED &&
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        // Включаем отображение местоположения пользователя
+        userLocationLayer.isVisible = true
+
+        // Получаем последнее известное местоположение
+        fusedLocationClient.lastLocation
+            .addOnSuccessListener { location ->
+                location?.let {
+                    val userLocation = Point(location.latitude, location.longitude)
+
+                    if (followGPS) {
+                        // Перемещаем камеру к местоположению пользователя
+                        binding.mapview.map.move(
+                            CameraPosition(userLocation, 16.0f, 0.0f, 0.0f),
+                            Animation(Animation.Type.SMOOTH, 1f),
+                            null
+                        )
+                    }
+                }
+            }
+    }
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            LOCATION_PERMISSION_REQUEST_CODE -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    checkUserLocation()
+                }
+            }
+        }
+    }
     // Данные для меток (координата + иконка + текст)
     data class MarkerData(
         val position: Point,
         @DrawableRes val iconRes: Int,
         val text: String
     )
+    private lateinit var userLocationLayer: UserLocationLayer
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private var followGPS: Boolean = true
 
+    // Идентификатор запроса разрешений
+    private val LOCATION_PERMISSION_REQUEST_CODE = 100
     private var zoomValue: Float = 12.5f // Для хранения текущего зума
     // Создаем коллекцию для хранения созданных меток
     val placemarks = mutableListOf<PlacemarkMapObject>()
@@ -67,6 +148,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
     // Координаты для метки (Новосибирскя)
     private val startLocation = Point(55.00658380246109,82.93645149038588)
 
+    //  cd C:\Users\andre\AppData\Local\Android\Sdk\platform-tools
+    // .\adb.exe emu geo fix 82.93645149038588 55.00658380246109
+    //
     val markers = listOf(
         MarkerData(Point(55.00658380246109,82.93645149038588), R.drawable.ic_pin_black_svg, "Михайловская Набережная"),
         MarkerData(Point(55.013565406231386,82.935775039429), R.drawable.ic_pin_black_svg, "Чего-то еще"),
@@ -185,6 +269,15 @@ class MainActivity : AppCompatActivity(), CameraListener {
         MapKitFactory.initialize(this) // Инициализация библиотеки
         binding = ActivityMainBinding.inflate(layoutInflater) // Раздуваем макет только после того, как установили API-ключ
         setContentView(binding.root) // Размещаем пользовательский интерфейс в экране активности
+
+        // Инициализация Fused Location Provider
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
+        // Получаем слой местоположения пользователя
+        val mapKit = MapKitFactory.getInstance()
+        userLocationLayer = mapKit.createUserLocationLayer(binding.mapview.mapWindow)
+        // Проверяем и запрашиваем разрешения
+        checkLocationPermission()
+
         moveToStartLocation() // Перемещаем камеру в определенную область на карте
         setMarkerInStartLocation() // Устанавливаем маркер на карте
         binding.mapview.map.addCameraListener(this) // Добавляем карте слушатель камеры для слежки за изменением величины зума
@@ -195,8 +288,19 @@ class MainActivity : AppCompatActivity(), CameraListener {
 //        mapView.map.isRotateGesturesEnabled = false // Блокировка поворота
         binding.mapview.map.isFastTapEnabled = true        // Быстрое нажатие
 
+        // три точки сверху
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
+
+        // gps кнопка слева
+        binding.gpsButton.setOnClickListener {
+            // Действия при нажатии
+            performGpsAction()
+        }
+        // под gps кнопка trace
+        binding.traceButton.setOnClickListener {
+            switchTraceMode()
+        }
     }
     override fun onStart() {
         super.onStart()
@@ -208,6 +312,20 @@ class MainActivity : AppCompatActivity(), CameraListener {
         binding.mapview.onStop()
         MapKitFactory.getInstance().onStop()
         super.onStop()
+    }
+
+    private var traceModeEnabled = false
+    private fun switchTraceMode() {
+        traceModeEnabled = !traceModeEnabled
+        val status = if (traceModeEnabled) "Включил" else "Выключил"
+        val message = "$status режим следа 🔍"
+
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+    private fun performGpsAction() {
+        checkUserLocation()
+        Toast.makeText(this, "Ищу-ищу.. вроде нашел", Toast.LENGTH_SHORT).show()
+        followGPS = true
     }
 
     private fun createBitmapFromVector(art: Int): Bitmap? {
@@ -264,6 +382,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         finished: Boolean
     ) {
         if (finished) { // Если камера закончила движение
+            followGPS = false
             when {
                 cameraPosition.zoom >= ZOOM_BOUNDARY && zoomValue <= ZOOM_BOUNDARY -> {
                     placemarks.forEachIndexed { index, marker ->
@@ -304,5 +423,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
             else -> super.onOptionsItemSelected(item)
         }
     }
+
+
 
 }
