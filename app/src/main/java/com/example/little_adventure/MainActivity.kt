@@ -9,7 +9,6 @@ import com.yandex.mapkit.map.CameraPosition
 import androidx.appcompat.app.AppCompatActivity
 import com.yandex.mapkit.MapKitFactory
 import com.yandex.runtime.image.ImageProvider
-import androidx.appcompat.widget.Toolbar
 import com.yandex.mapkit.map.CameraListener
 import com.yandex.mapkit.map.CameraUpdateReason
 import com.yandex.mapkit.map.Map
@@ -71,6 +70,9 @@ import android.widget.Button
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
 const val ZOOM_BOUNDARY = 16.4f
 
 
@@ -81,9 +83,14 @@ data class MarkerData(
     val position: Point,
     @DrawableRes val iconRes: Int,
     val text: String,
-    var visited: Boolean,
     var inside: Boolean
 )
+
+data class AchievementProgress(
+    var isUnlocked: Boolean = false,
+    var unlockDate: String? = null
+)
+
 fun showCustomConfirmationDialog(
     context: Context,
     title: String,
@@ -148,6 +155,100 @@ class LocationChecker(private val markers: List<MarkerData>) {
 }
 class MainActivity : AppCompatActivity(), CameraListener {
 
+    // Координаты для метки (Новосибирскя)
+    private val startLocation = Point(55.00658380246109,82.93645149038588)
+
+    //  cd C:\Users\andre\AppData\Local\Android\Sdk\platform-tools
+    // .\adb.exe emu geo fix 82.93645149038588 55.00658380246109
+    //
+
+    // Создаем список ачивок
+    object AchievementsObject {
+        var achievementsList = listOf(
+            Achievement(
+                id = 0,
+                title = "Первое путешествие",
+                description = "Посетите 5 разных мест на карте",
+                imageResId = R.drawable.achievements,
+            ),
+            Achievement(
+                id = 1,
+                title = "Исследователь",
+                description = "Найдите 10 скрытых мест",
+                imageResId = R.drawable.achievements,
+            ),
+            Achievement(
+                id = 2,
+                title = "Картограф",
+                description = "Добавьте 15 собственных меток",
+                imageResId = R.drawable.achievements,
+            )
+        )
+    }
+    var userAchievements = List(AchievementsObject.achievementsList.size) { index ->
+        AchievementProgress(
+            isUnlocked = false,
+            unlockDate = null
+        )
+    }
+    val markers = listOf(
+        MarkerData(0, "Набережная", Point(55.00658380246109,82.93645149038588), R.drawable.ic_pin_new_zoom, "Михайловская Набережная", false),
+        MarkerData(1, "Чего-то еще", Point(55.013565406231386,82.935775039429), R.drawable.ic_pin_new_zoom, "Чего-то еще", false),
+    )
+
+    private fun unlockAchievement(idx: Int) {
+        userAchievements[idx].isUnlocked = true
+
+        // Получить текущие дату и время
+        val currentDateTime = LocalDateTime.now()
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        userAchievements[idx].unlockDate = currentDateTime.format(formatter)
+    }
+
+    class AchievementsPreferences(private val context: Context) {
+        private val prefs = context.getSharedPreferences("user_achievements", Context.MODE_PRIVATE)
+        private val gson = Gson()
+        val size = AchievementsObject.achievementsList.size
+
+        fun saveAchievements(achievements: List<AchievementProgress>) {
+            val json = gson.toJson(achievements)
+            prefs.edit().putString("userAchievements", json).apply()
+        }
+
+        fun loadAchievements(): List<AchievementProgress> {
+            val json = prefs.getString("userAchievements", null)
+            return if (json != null) {
+                val type = object : TypeToken<List<AchievementProgress>>() {}.type
+                gson.fromJson(json, type) ?: createEmptyAchievementsList(size)
+            } else {
+                createEmptyAchievementsList(size)
+            }
+        }
+        private fun createEmptyAchievementsList(size: Int): List<AchievementProgress> {
+            return List(size) { AchievementProgress().apply { isUnlocked = false } }
+        }
+
+    }
+    private lateinit var userPreferences: AchievementsPreferences
+    private fun loadUserAchievements() {
+        userAchievements = userPreferences.loadAchievements()
+
+        if (userAchievements.isNotEmpty()) {
+            // Логирование для отладки
+            Log.d("userPreferences", "Загружено ачивок: ${userAchievements.size}")
+            userAchievements.forEachIndexed { index, data ->
+                Log.d("userPreferences",
+                    "Data $index: ${data.isUnlocked} ${data.unlockDate}")
+            }
+        } else {
+            Log.d("userPreferences", "Сохраненных ачивок нет")
+        }
+    }
+
+    private fun saveUserAchievements() {
+        userPreferences.saveAchievements(userAchievements)
+    }
+
     private fun createAchievementView(context: Context, achievement: Achievement): View {
         return LayoutInflater.from(context).inflate(R.layout.item_achievement, null).apply {
             // Находим элементы
@@ -161,12 +262,11 @@ class MainActivity : AppCompatActivity(), CameraListener {
             imageView.setImageResource(achievement.imageResId)
             titleTextView.text = achievement.title
             descTextView.text = achievement.description
-
             // Настройка в зависимости от того, разблокирована ли ачивка
-            if (achievement.isUnlocked) {
+            if (userAchievements[achievement.id].isUnlocked) {
                 container.alpha = 1f
                 unlockDateTextView.visibility = View.VISIBLE
-                unlockDateTextView.text = "Получено: ${achievement.unlockDate}"
+                unlockDateTextView.text = "Получено: ${userAchievements[achievement.id].unlockDate}"
                 container.background = ContextCompat.getDrawable(context, R.drawable.ic_launcher_background)
             } else {
                 container.alpha = 0.6f
@@ -196,8 +296,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
         dialog.findViewById<TextView>(R.id.detailTitle).text = achievement.title
         dialog.findViewById<TextView>(R.id.detailDescription).text = achievement.description
 
-        if (achievement.isUnlocked) {
-            dialog.findViewById<TextView>(R.id.detailUnlockDate).text = "Получено: ${achievement.unlockDate}"
+        if (userAchievements[achievement.id].isUnlocked) {
+            dialog.findViewById<TextView>(R.id.detailUnlockDate).text = "Получено: ${userAchievements[achievement.id].unlockDate}"
         } else {
             dialog.findViewById<TextView>(R.id.detailUnlockDate).text = "Еще не получено"
         }
@@ -230,6 +330,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         // Очищаем контейнер и добавляем ачивки
         container.removeAllViews()
+
         achievements.forEach { achievement ->
             val achievementView = createAchievementView(context, achievement)
             container.addView(achievementView)
@@ -251,32 +352,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
         val id: Int,
         val title: String,
         val description: String,
-        val imageResId: Int,
-        val isUnlocked: Boolean = false,
-        val unlockDate: String? = null
+        val imageResId: Int
     )
 
-    // save/load file start
-    class MarkerPreferences(private val context: Context) {
-        private val prefs = context.getSharedPreferences("marker_data", Context.MODE_PRIVATE)
-        private val gson = Gson()
-
-        fun saveMarkers(markers: List<MarkerData>) {
-            val json = gson.toJson(markers)
-            prefs.edit().putString("markers", json).apply()
-        }
-
-        fun getMarkers(): List<MarkerData> {
-            val json = prefs.getString("markers", null)
-            return if (json != null) {
-                val type = object : TypeToken<List<MarkerData>>() {}.type
-                gson.fromJson(json, type) ?: emptyList()
-            } else {
-                emptyList()
-            }
-        }
-    }
-    // save/load file end
 
     private lateinit var locationManager: LocationManager
 
@@ -387,20 +465,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         markers.forEach { marker ->
             markers[marker.idx].inside = false
-
-//            if (!markers[marker.idx].visited) {
-//                if (markers[marker.idx].inside) {
-//                    placemarks[marker.idx].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_red_svg)))
-//                } else {
-//                    placemarks[marker.idx].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_blue_svg)))
-//                }
-//            }
         }
         closest_locations.forEach { location ->
-            if (!location.visited) {
-                markers[location.idx].inside = true
-//                placemarks[location.idx].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_red_svg)))
-            }
+            markers[location.idx].inside = true
         }
 
 
@@ -568,28 +635,18 @@ class MainActivity : AppCompatActivity(), CameraListener {
     private lateinit var binding: ActivityMainBinding
     lateinit var searchManager: SearchManager
     lateinit var searchSession: Session
-    // Координаты для метки (Новосибирскя)
-    private val startLocation = Point(55.00658380246109,82.93645149038588)
-
-    //  cd C:\Users\andre\AppData\Local\Android\Sdk\platform-tools
-    // .\adb.exe emu geo fix 82.93645149038588 55.00658380246109
-    //
-    val markers = listOf(
-        MarkerData(0, "Набережная", Point(55.00658380246109,82.93645149038588), R.drawable.ic_pin_new_zoom, "Михайловская Набережная", false, false),
-        MarkerData(1, "Чего-то еще", Point(55.013565406231386,82.935775039429), R.drawable.ic_pin_new_zoom, "Чего-то еще", false, false),
-    )
-
-    private val mapObjectTapListener = object : MapObjectTapListener {
+       private val mapObjectTapListener = object : MapObjectTapListener {
         override fun onMapObjectTap(mapObject: MapObject, point: Point): Boolean {
 
             val markerData = mapObject.userData as? MarkerData
-            val message = markerData?.message ?: "Неизвестный объект"
-            val is_user_inside = markerData?.inside ?: false
             val idx = markerData?.idx ?: -1
+            val message = (markerData?.message ?: "Неизвестный объект") +
+                    if (userAchievements[idx].isUnlocked) ": \uD83D\uDE0E✅" else ": \uD83D\uDE33❌"
+            val is_user_inside = markerData?.inside ?: false
 
             Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
 
-            if (is_user_inside && !markers[idx].visited) {
+            if (is_user_inside && !userAchievements[idx].isUnlocked) {
                 showCustomConfirmationDialog(
                     context = this@MainActivity,
                     title = "Вы собираетесь получить ачивку",
@@ -597,7 +654,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
                     onConfirmed = {
                         // Действие при подтверждении
                         if (idx != -1) {
-                            markers[idx].visited = true
+                            unlockAchievement(idx)
+                            saveUserAchievements()
                             placemarks[idx].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_visited)))
                         }
                         Toast.makeText(this@MainActivity, "Так держать", Toast.LENGTH_SHORT).show()
@@ -713,21 +771,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         true
     }
 
-    private lateinit var markerPreferences: MarkerPreferences
-    private fun loadSavedMarkers() {
-        val savedMarkers = markerPreferences.getMarkers()
 
-        if (savedMarkers.isNotEmpty()) {
-            // Логирование для отладки
-            Log.d("MarkerPreferences", "Загружено маркеров: ${savedMarkers.size}")
-            savedMarkers.forEachIndexed { index, marker ->
-                Log.d("MarkerPreferences",
-                    "Маркер $index: ${marker.text} (${marker.position.latitude}, ${marker.position.longitude})")
-            }
-        } else {
-            Log.d("MarkerPreferences", "Сохраненных маркеров нет")
-        }
-    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MapKitFactory.setApiKey("") // todo вынести его отсюда!
@@ -736,8 +780,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
         setContentView(binding.root) // Размещаем пользовательский интерфейс в экране активности
 
         // Инициализация cохранения в файлик
-        markerPreferences = MarkerPreferences(this)
-//        loadSavedMarkers()
+        userPreferences = AchievementsPreferences(this)
+        loadUserAchievements()
 
         // Инициализация Fused Location Provider
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
@@ -762,9 +806,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
 //        mapView.map.isRotateGesturesEnabled = false // Блокировка поворота
         binding.mapview.map.isFastTapEnabled = true        // Быстрое нажатие
 
-//        // три точки сверху
-//        val toolbar: Toolbar = findViewById(R.id.toolbar)
-//        setSupportActionBar(toolbar)
 
         // gps кнопка слева
         binding.gpsButton.setOnClickListener {
@@ -775,65 +816,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
             showCoordinates()
         }
         binding.achievementsButton.setOnClickListener {
-            // Создаем список ачивок
-            val achievements = listOf(
-                Achievement(
-                    id = 1,
-                    title = "Первое путешествие",
-                    description = "Посетите 5 разных мест на карте",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = true,
-                    unlockDate = "12.12.2023"
-                ),
-                Achievement(
-                    id = 2,
-                    title = "Исследователь",
-                    description = "Найдите 10 скрытых мест",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = false
-                ),
-                Achievement(
-                    id = 3,
-                    title = "Картограф",
-                    description = "Добавьте 15 собственных меток",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = true,
-                    unlockDate = "15.01.2024"
-                ),
-                Achievement(
-                    id = 4,
-                    title = "Тест",
-                    description = "тест",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = true,
-                    unlockDate = ""
-                ),
-                Achievement(
-                    id = 5,
-                    title = "Тест",
-                    description = "тест",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = true,
-                    unlockDate = ""
-                ),
-                Achievement(
-                    id = 6,
-                    title = "Тест",
-                    description = "тест",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = true,
-                    unlockDate = ""
-                ),
-                Achievement(
-                    id = 7,
-                    title = "Тест",
-                    description = "тест",
-                    imageResId = R.drawable.achievements,
-                    isUnlocked = true,
-                    unlockDate = ""
-                )
-            )
-            showAchievementsDialog(this,achievements)
+
+            showAchievementsDialog(this, AchievementsObject.achievementsList)
         }
         // под gps кнопка trace
         binding.traceButton.setOnClickListener {
@@ -842,18 +826,18 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
     override fun onResume() {
         super.onResume()
-//        loadSavedMarkers()
+        loadUserAchievements()
     }
 
     override fun onStart() {
         super.onStart()
+        loadUserAchievements()
         MapKitFactory.getInstance().onStart()
         binding.mapview.onStart()
     }
 
     override fun onStop() {
         binding.mapview.onStop()
-        markerPreferences.saveMarkers(markers)
 
         MapKitFactory.getInstance().onStop()
         stopLocationUpdates()
@@ -862,8 +846,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
 
     override fun onDestroy() {
-        markerPreferences.saveMarkers(markers)
-
         // Не забываем удалить слушатель
         binding.mapview.map.removeInputListener(inputListener)
         stopLocationUpdates()
@@ -1009,7 +991,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
                 when {
                     cameraPosition.zoom >= ZOOM_BOUNDARY && zoomValue <= ZOOM_BOUNDARY -> {
-                        if (markers[index].visited) {
+                        if (userAchievements[index].isUnlocked) {
                             placemarks[index].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_visited)))
                         } else if (markers[index].inside) {
                             placemarks[index].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_inside)))
@@ -1019,7 +1001,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
                     }
 
                     cameraPosition.zoom <= ZOOM_BOUNDARY && zoomValue >= ZOOM_BOUNDARY -> {
-                        if (markers[index].visited) {
+                        if (userAchievements[index].isUnlocked) {
                             placemarks[index].setIcon(
                                 ImageProvider.fromBitmap(
                                     createBitmapFromVector(R.drawable.ic_pin_visited_zoom)
@@ -1045,31 +1027,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
             zoomValue = cameraPosition.zoom // После изменения позиции камеры сохраняем величину зума
         }
     }
-
-
-
-//    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-//        menuInflater.inflate(R.menu.toolbar_menu, menu)
-//        return true
-//    }
-//
-//    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-//        return when (item.itemId) {
-//            R.id.action_settings -> {
-//                // Обработка нажатия на Settings
-//                true
-//            }
-//            R.id.action_about -> {
-//                // Обработка нажатия на Search
-//                true
-//            }
-//            R.id.action_exit -> {
-//                // Обработка нажатия на Search
-//                true
-//            }
-//            else -> super.onOptionsItemSelected(item)
-//        }
-//    }
 
 
 
