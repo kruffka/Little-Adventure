@@ -762,9 +762,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
 //        mapView.map.isRotateGesturesEnabled = false // Блокировка поворота
         binding.mapview.map.isFastTapEnabled = true        // Быстрое нажатие
 
-        // три точки сверху
-        val toolbar: Toolbar = findViewById(R.id.toolbar)
-        setSupportActionBar(toolbar)
+//        // три точки сверху
+//        val toolbar: Toolbar = findViewById(R.id.toolbar)
+//        setSupportActionBar(toolbar)
 
         // gps кнопка слева
         binding.gpsButton.setOnClickListener {
@@ -985,7 +985,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         )
     }
-
 
     override fun onCameraPositionChanged(
         map: Map,

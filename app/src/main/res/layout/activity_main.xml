@@ -7,66 +7,22 @@
     tools:context=".MainActivity"
     tools:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar">
 
-    <!-- AppBarLayout с Toolbar -->
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appBar"
+    <!-- MapView занимает весь экран -->
+    <com.yandex.mapkit.mapview.MapView
+        android:id="@+id/mapview"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:elevation="4dp"
-        android:fitsSystemWindows="true"
-        tools:visibility="visible">
-
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@color/design_default_color_primary_dark"
-            tools:visibility="visible"
-            android:elevation="4dp"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-            app:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-            >
-
-        </androidx.appcompat.widget.Toolbar>
+        android:layout_height="match_parent">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/coordsView"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            tools:visibility="visible"
-            android:elevation="4dp"
+            android:layout_height="wrap_content"
             app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
             app:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
             android:background="@color/design_default_color_primary_dark"
             android:scrollbars ="vertical"
-            android:textStyle="bold">
-
-        </androidx.appcompat.widget.AppCompatTextView>
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <com.yandex.mapkit.mapview.MapView
-        android:id="@+id/mapview"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/appBar">
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/achievementsButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/achievements"
-            android:layout_centerVertical="true"
-            android:layout_alignParentRight="true"
-            android:layout_marginTop="16dp">
-        </androidx.appcompat.widget.AppCompatButton>
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/coordsButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/ic_show_coords_button"
-            android:layout_above="@+id/achievementsButton"
-            android:layout_centerVertical="true"
-            android:layout_alignParentRight="true">
-        </androidx.appcompat.widget.AppCompatButton>
+            android:textStyle="bold"
+            android:fitsSystemWindows="true"/>
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/gpsButton"
             android:layout_width="48dp"
@@ -74,19 +30,65 @@
             android:background="@drawable/ic_gps_button"
             android:layout_centerVertical="true"
             android:layout_alignParentRight="true"
-            android:layout_above="@+id/coordsButton"
-            android:layout_marginBottom="16dp">
-        </androidx.appcompat.widget.AppCompatButton>
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/traceButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/ic_trace_button"
-            android:layout_centerVertical="true"
-            android:layout_alignParentRight="true"
-            android:layout_below="@+id/achievementsButton"
-            android:layout_marginTop="16dp">
-        </androidx.appcompat.widget.AppCompatButton>
+            android:layout_marginBottom="16dp"/>
+
     </com.yandex.mapkit.mapview.MapView>
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:background="@color/design_default_color_primary_dark">
+
+            <!-- Кнопки Слева -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/achievementsButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginHorizontal="4dp"
+                android:background="@drawable/achievements"
+                android:layout_alignParentLeft="true"
+                android:layout_centerVertical="true"/>
+
+            <!-- TextView слева -->
+            <TextView
+                android:id="@+id/titleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Little Adventure"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:layout_centerHorizontal="true"
+                android:layout_centerVertical="true"/>
+
+            <!-- Кнопки справа -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/coordsButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_centerVertical="true"
+                android:layout_marginHorizontal="8dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/ic_show_coords_button"
+                android:layout_toLeftOf="@id/traceButton"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/traceButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/ic_trace_button"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"/>
+
+        </RelativeLayout>
+
+    </com.google.android.material.appbar.AppBarLayout>
 
 </RelativeLayout>
