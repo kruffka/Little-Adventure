@@ -29,7 +29,19 @@
 
         </androidx.appcompat.widget.Toolbar>
 
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/coordsView"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            tools:visibility="visible"
+            android:elevation="4dp"
+            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+            app:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+            android:background="@color/design_default_color_primary_dark"
+            android:scrollbars ="vertical"
+            android:textStyle="bold">
 
+        </androidx.appcompat.widget.AppCompatTextView>
     </com.google.android.material.appbar.AppBarLayout>
 
     <com.yandex.mapkit.mapview.MapView
@@ -37,14 +49,33 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/appBar">
-
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/achievementsButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/achievements"
+            android:layout_centerVertical="true"
+            android:layout_alignParentRight="true"
+            android:layout_marginTop="16dp">
+        </androidx.appcompat.widget.AppCompatButton>
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/coordsButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/ic_show_coords_button"
+            android:layout_above="@+id/achievementsButton"
+            android:layout_centerVertical="true"
+            android:layout_alignParentRight="true">
+        </androidx.appcompat.widget.AppCompatButton>
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/gpsButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/ic_gps_button"
             android:layout_centerVertical="true"
-            android:layout_alignParentRight="true">
+            android:layout_alignParentRight="true"
+            android:layout_above="@+id/coordsButton"
+            android:layout_marginBottom="16dp">
         </androidx.appcompat.widget.AppCompatButton>
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/traceButton"
@@ -52,8 +83,8 @@
             android:layout_height="48dp"
             android:background="@drawable/ic_trace_button"
             android:layout_centerVertical="true"
-            android:layout_below="@+id/gpsButton"
             android:layout_alignParentRight="true"
+            android:layout_below="@+id/achievementsButton"
             android:layout_marginTop="16dp">
         </androidx.appcompat.widget.AppCompatButton>
     </com.yandex.mapkit.mapview.MapView>
