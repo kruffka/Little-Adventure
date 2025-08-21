@@ -39,9 +39,11 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.text.method.ScrollingMovementMethod
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import android.widget.ImageView
@@ -67,6 +69,9 @@ import kotlin.collections.mutableListOf
 import kotlin.math.*
 import android.widget.LinearLayout
 import android.widget.Button
+import android.widget.EditText
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -162,26 +167,41 @@ class MainActivity : AppCompatActivity(), CameraListener {
     // .\adb.exe emu geo fix 82.93645149038588 55.00658380246109
     //
 
+    // Первое путешествие
+    // Любопытный кот
+    // Не заблудился (пока что)
+    // Турист поневоле
+    // Исследователь
+    // Картограф
+    // Краевед
+    // Парковый патруль
+    // Подземный король
+    // Секретный агент
+    // Спутниковый шпион
+    // Дальнобойщик
+    // Легенда картографии
+    // Peak
+
     // Создаем список ачивок
     object AchievementsObject {
         var achievementsList = listOf(
             Achievement(
                 id = 0,
-                title = "Первое путешествие",
-                description = "Посетите 5 разных мест на карте",
-                imageResId = R.drawable.achievements,
+                title = "Первые шаги",
+                description = "Откройте свою первую метку на карте",
+                isSecret = true
             ),
             Achievement(
                 id = 1,
                 title = "Исследователь",
                 description = "Найдите 10 скрытых мест",
-                imageResId = R.drawable.achievements,
+                isSecret = true
             ),
             Achievement(
                 id = 2,
                 title = "Картограф",
                 description = "Добавьте 15 собственных меток",
-                imageResId = R.drawable.achievements,
+                isSecret = false
             )
         )
     }
@@ -191,19 +211,23 @@ class MainActivity : AppCompatActivity(), CameraListener {
             unlockDate = null
         )
     }
+
+    var userDistance = Distance(0, 0)
+
     val markers = listOf(
         MarkerData(0, "Набережная", Point(55.00658380246109,82.93645149038588), R.drawable.ic_pin_new_zoom, "Михайловская Набережная", false),
         MarkerData(1, "Чего-то еще", Point(55.013565406231386,82.935775039429), R.drawable.ic_pin_new_zoom, "Чего-то еще", false),
     )
 
-    private fun unlockAchievement(idx: Int) {
-        userAchievements[idx].isUnlocked = true
 
-        // Получить текущие дату и время
-        val currentDateTime = LocalDateTime.now()
-        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-        userAchievements[idx].unlockDate = currentDateTime.format(formatter)
+
+    companion object {
+        private var routePolyline = mutableListOf<PolylineMapObject>()
     }
+
+
+    // TODO сделать подобное с шаблонами или как-то еще для userAchievements и coords..
+    // TODO тут наверное гонки потоков повсюду -_-
 
     class AchievementsPreferences(private val context: Context) {
         private val prefs = context.getSharedPreferences("user_achievements", Context.MODE_PRIVATE)
@@ -228,6 +252,34 @@ class MainActivity : AppCompatActivity(), CameraListener {
             return List(size) { AchievementProgress().apply { isUnlocked = false } }
         }
 
+        fun saveTracePoints(src: MutableList<Point>) {
+            val json = gson.toJson(src)
+            prefs.edit().putString("userTraceRoute", json).apply()
+        }
+        fun loadTracePoints(): MutableList<Point> {
+            val json = prefs.getString("userAchievements", null)
+            return if (json != null) {
+                val type = object : TypeToken<MutableList<Point>>() {}.type
+                gson.fromJson(json, type) ?: mutableListOf()
+
+            } else {
+                mutableListOf()
+            }
+        }
+
+        fun saveDistance(src: Distance) {
+            val json = gson.toJson(src)
+            prefs.edit().putString("userDistance", json).apply()
+        }
+        fun loadDistance(): Distance {
+            val json = prefs.getString("userDistance", null)
+            return if (json != null) {
+                val type = object : TypeToken<Distance>() {}.type
+                gson.fromJson(json, type) ?: Distance(0, 0)
+            } else {
+                Distance(0, 0)
+            }
+        }
     }
     private lateinit var userPreferences: AchievementsPreferences
     private fun loadUserAchievements() {
@@ -245,10 +297,60 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
     }
 
+    private fun loadUserTracePoints() {
+        routePoints = userPreferences.loadTracePoints()
+        if (routePoints.isNotEmpty()) {
+            // Логирование для отладки
+            Log.d("userPreferences", "Загружено точек: ${routePoints.size}")
+        } else {
+            Log.d("userPreferences", "Сохраненных точек нет")
+        }
+    }
+    private fun loadUserDistance() {
+        userDistance = userPreferences.loadDistance()
+        // Логирование для отладки
+        Log.d("userPreferences", "Загружено расстояние: ${userDistance.distanceMeters} и время ${formatTime(userDistance.distanceTimeSec)}")
+
+    }
+
     private fun saveUserAchievements() {
         userPreferences.saveAchievements(userAchievements)
     }
 
+    private fun resetAllAchievements() {
+        userAchievements = List(AchievementsObject.achievementsList.size) { index ->
+            AchievementProgress(
+                isUnlocked = false,
+                unlockDate = null
+            )
+        }
+
+        placemarks.forEach { placemark ->
+            placemark.setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_new_zoom)))
+        }
+
+        saveUserAchievements()
+
+    }
+
+    private fun resetAllTracePoints() {
+        routePoints = mutableListOf()
+        userPreferences.saveTracePoints(routePoints)
+    }
+
+    private fun resetAllDistance() {
+        userDistance = Distance(0, 0)
+        userPreferences.saveDistance(userDistance)
+    }
+
+    private fun unlockAchievement(idx: Int) {
+        userAchievements[idx].isUnlocked = true
+
+        // Получить текущие дату и время
+        val currentDateTime = LocalDateTime.now()
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        userAchievements[idx].unlockDate = currentDateTime.format(formatter)
+    }
     private fun createAchievementView(context: Context, achievement: Achievement): View {
         return LayoutInflater.from(context).inflate(R.layout.item_achievement, null).apply {
             // Находим элементы
@@ -259,9 +361,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
             val container = findViewById<LinearLayout>(R.id.achievementContainer)
 
             // Устанавливаем данные
-            imageView.setImageResource(achievement.imageResId)
+            imageView.setImageResource(R.drawable.achievements)
             titleTextView.text = achievement.title
-            descTextView.text = achievement.description
+            descTextView.text = if (achievement.isSecret && !userAchievements[achievement.id].isUnlocked) "Секретное \uD83D\uDC40" else achievement.description
             // Настройка в зависимости от того, разблокирована ли ачивка
             if (userAchievements[achievement.id].isUnlocked) {
                 container.alpha = 1f
@@ -292,7 +394,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
 
         // Заполняем данными
-        dialog.findViewById<ImageView>(R.id.detailImage).setImageResource(achievement.imageResId)
+        dialog.findViewById<ImageView>(R.id.detailImage).setImageResource(R.drawable.achievements)
         dialog.findViewById<TextView>(R.id.detailTitle).text = achievement.title
         dialog.findViewById<TextView>(R.id.detailDescription).text = achievement.description
 
@@ -307,6 +409,27 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
 
         dialog.show()
+    }
+    private fun dialogResetSomething(title: String, message: String, msgOnSuccess: String, onResetConfirmed: () -> Unit) {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hint = "Введите пароль"
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setView(input)
+            .setPositiveButton("Сбросить") { dialog, which ->
+                if (input.text.toString() == "12345") {
+                    onResetConfirmed()
+                    Toast.makeText(this, msgOnSuccess, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Неверный пароль!", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
     fun showAchievementsDialog(context: Context, achievements: List<Achievement>) {
         val dialog = Dialog(context).apply {
@@ -352,12 +475,16 @@ class MainActivity : AppCompatActivity(), CameraListener {
         val id: Int,
         val title: String,
         val description: String,
-        val imageResId: Int
+        val isSecret: Boolean
     )
 
+    data class Distance(
+        var distanceMeters: Int,
+        var distanceTimeSec: Long
+    )
 
     private lateinit var locationManager: LocationManager
-
+    private var updateLocationSec = 5
     private fun startLocationUpdates() {
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -374,7 +501,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         // Подписываемся на обновления местоположения
         locationManager.subscribeForLocationUpdates(
             0.01,
-            3000L,
+            updateLocationSec * 5000L, // хз почему * 5000, но так лучше (ибо 5000 мс почему-то равны 1 сек)
             0.0,
             true,
             FilteringMode.OFF,
@@ -474,7 +601,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
 
 
-      private lateinit var prev_loc: Point
+    private lateinit var prev_loc: Point
+    private var lastCallTime: Long = 0
 
     private fun logTraceToArray(location: Location) {
 
@@ -489,18 +617,37 @@ class MainActivity : AppCompatActivity(), CameraListener {
                 addTraceLineToRoute()
             }
             prev_loc = cur_loc
-
+            userDistance.distanceMeters += dist.toInt()
         }
+        val currentTime = System.currentTimeMillis()
+        val secondsSinceLastCall = if (lastCallTime == 0L) {
+            0
+        } else {
+            (currentTime - lastCallTime) / 1000
+        }
+        println("Прошло секунд с последнего вызова: $secondsSinceLastCall")
+
+        userDistance.distanceTimeSec += secondsSinceLastCall.toInt()
 
     }
+    fun formatTime(seconds: Long): String {
+        val hours = seconds / 3600
+        val minutes = (seconds % 3600) / 60
+        val secs = seconds % 60
 
+        return if (hours > 0) {
+            String.format("%d:%02d:%02d", hours, minutes, secs)
+        } else {
+            String.format("%d:%02d", minutes, secs)
+        }
+    }
     private fun logLocationInfo(location: Location) {
         if (showCoords) {
             val speed = (location.speed!!.toDouble() * 3.6).toInt() // km/h
-            coordsText.setText("""Координаты: ${location.position.latitude}, ${location.position.longitude}
-Точность: ${location.accuracy} метров
-Скорость: ${speed} км/ч
-Следов: ${routePoints.size}""".trimIndent())
+            coordsText.setText("""Пройдено Метров: ${userDistance.distanceMeters}, Времени: ${formatTime(userDistance.distanceTimeSec)},
+Оставлено Следов: ${routePoints.size}
+координаты: ${location.position.latitude}, ${location.position.longitude}
+Точность: ${location.accuracy} метров, Скорость: ${speed} км/ч""".trimIndent())
         }
     }
     private fun stopLocationUpdates() {
@@ -782,6 +929,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
         // Инициализация cохранения в файлик
         userPreferences = AchievementsPreferences(this)
         loadUserAchievements()
+        loadUserTracePoints()
+        loadUserDistance()
 
         // Инициализация Fused Location Provider
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
@@ -815,29 +964,60 @@ class MainActivity : AppCompatActivity(), CameraListener {
         binding.coordsButton.setOnClickListener {
             showCoordinates()
         }
-        binding.achievementsButton.setOnClickListener {
+        binding.coordsButton.setOnLongClickListener {
+            dialogResetSomething("Сброс пройденного времени и расстояния",
+                "Для сброса введите пароль:",
+                "Расстояние и время сброшены",
+                onResetConfirmed = {
+                    resetAllDistance()
+                })
+            true
+        }
 
+        binding.achievementsButton.setOnClickListener {
             showAchievementsDialog(this, AchievementsObject.achievementsList)
+        }
+        binding.achievementsButton.setOnLongClickListener {
+            dialogResetSomething("Сброс достижений",
+                "Для сброса всех достижений введите пароль:",
+                "Ачивки сброшены",
+                onResetConfirmed = {
+                    resetAllAchievements()
+                })
+            true
         }
         // под gps кнопка trace
         binding.traceButton.setOnClickListener {
             switchTraceMode()
         }
+        binding.traceButton.setOnLongClickListener {
+            dialogResetSomething("Сброс следов",
+                "Для сброса следов введите пароль:",
+                "Следы сброшены",
+                onResetConfirmed = {
+                    resetAllTracePoints()
+                })
+            true
+        }
     }
     override fun onResume() {
         super.onResume()
-        loadUserAchievements()
     }
 
     override fun onStart() {
         super.onStart()
         loadUserAchievements()
+        loadUserTracePoints()
+        loadUserDistance()
         MapKitFactory.getInstance().onStart()
         binding.mapview.onStart()
     }
 
     override fun onStop() {
         binding.mapview.onStop()
+        userPreferences.saveDistance(userDistance)
+        userPreferences.saveTracePoints(routePoints)
+        Toast.makeText(this, "Сохранил следы и расстояние", Toast.LENGTH_SHORT).show()
 
         MapKitFactory.getInstance().onStop()
         stopLocationUpdates()
@@ -846,6 +1026,11 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
 
     override fun onDestroy() {
+
+        userPreferences.saveDistance(userDistance)
+        userPreferences.saveTracePoints(routePoints)
+        Toast.makeText(this, "Сохранил следы и расстояние", Toast.LENGTH_SHORT).show()
+
         // Не забываем удалить слушатель
         binding.mapview.map.removeInputListener(inputListener)
         stopLocationUpdates()
@@ -882,7 +1067,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
     private var traceModeEnabled = false
 
-    private val routePoints = mutableListOf<Point>()
+    private var routePoints = mutableListOf<Point>()
     private fun switchTraceMode() {
         traceModeEnabled = !traceModeEnabled
         val status = if (traceModeEnabled) "ON" else "OFF"
@@ -907,7 +1092,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
-    private var routePolyline = mutableListOf<PolylineMapObject>()
 
     private val MAX_POINTERS_TO_SAVE = 50000
     private fun addTraceLineToRoute() {
