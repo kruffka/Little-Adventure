@@ -75,6 +75,9 @@ import com.google.android.material.textfield.TextInputEditText
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -257,7 +260,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
             prefs.edit().putString("userTraceRoute", json).apply()
         }
         fun loadTracePoints(): MutableList<Point> {
-            val json = prefs.getString("userAchievements", null)
+            val json = prefs.getString("userTraceRoute", null)
             return if (json != null) {
                 val type = object : TypeToken<MutableList<Point>>() {}.type
                 gson.fromJson(json, type) ?: mutableListOf()
@@ -302,9 +305,15 @@ class MainActivity : AppCompatActivity(), CameraListener {
         if (routePoints.isNotEmpty()) {
             // Логирование для отладки
             Log.d("userPreferences", "Загружено точек: ${routePoints.size}")
+            for (point in routePoints) {
+                Log.d("point", "(${point.longitude}, ${point.latitude})")
+//                addTraceLineToRoute()
+            }
+
         } else {
             Log.d("userPreferences", "Сохраненных точек нет")
         }
+        addTraceLineToRoute()
     }
     private fun loadUserDistance() {
         userDistance = userPreferences.loadDistance()
@@ -334,8 +343,14 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
 
     private fun resetAllTracePoints() {
+        routePolyline.forEach { polyline ->
+            binding.mapview.map.mapObjects.remove(polyline)
+        }
+        routePolyline.clear()
+
         routePoints = mutableListOf()
         userPreferences.saveTracePoints(routePoints)
+
     }
 
     private fun resetAllDistance() {
@@ -396,7 +411,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         // Заполняем данными
         dialog.findViewById<ImageView>(R.id.detailImage).setImageResource(R.drawable.achievements)
         dialog.findViewById<TextView>(R.id.detailTitle).text = achievement.title
-        dialog.findViewById<TextView>(R.id.detailDescription).text = achievement.description
+        dialog.findViewById<TextView>(R.id.detailDescription).text =  if (achievement.isSecret && !userAchievements[achievement.id].isUnlocked) "Секретное \uD83D\uDC40" else achievement.description
 
         if (userAchievements[achievement.id].isUnlocked) {
             dialog.findViewById<TextView>(R.id.detailUnlockDate).text = "Получено: ${userAchievements[achievement.id].unlockDate}"
@@ -484,7 +499,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
     )
 
     private lateinit var locationManager: LocationManager
-    private var updateLocationSec = 5
     private fun startLocationUpdates() {
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -501,7 +515,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         // Подписываемся на обновления местоположения
         locationManager.subscribeForLocationUpdates(
             0.01,
-            updateLocationSec * 5000L, // хз почему * 5000, но так лучше (ибо 5000 мс почему-то равны 1 сек)
+            5 * 5000L, // хз почему, но 3-4 секунды здесь это 25к мс..
             0.0,
             true,
             FilteringMode.OFF,
@@ -620,14 +634,13 @@ class MainActivity : AppCompatActivity(), CameraListener {
             userDistance.distanceMeters += dist.toInt()
         }
         val currentTime = System.currentTimeMillis()
-        val secondsSinceLastCall = if (lastCallTime == 0L) {
-            0
-        } else {
-            (currentTime - lastCallTime) / 1000
+        if (lastCallTime > 0) {
+            val secondsPassed = (currentTime - lastCallTime) / 1000
+            userDistance.distanceTimeSec += secondsPassed
+//            Log.d("time", "Прошло $secondsPassed секунд")
         }
-        println("Прошло секунд с последнего вызова: $secondsSinceLastCall")
+        lastCallTime = currentTime
 
-        userDistance.distanceTimeSec += secondsSinceLastCall.toInt()
 
     }
     fun formatTime(seconds: Long): String {
@@ -990,6 +1003,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         binding.traceButton.setOnClickListener {
             switchTraceMode()
         }
+
         binding.traceButton.setOnLongClickListener {
             dialogResetSomething("Сброс следов",
                 "Для сброса следов введите пароль:",
@@ -1017,7 +1031,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
         binding.mapview.onStop()
         userPreferences.saveDistance(userDistance)
         userPreferences.saveTracePoints(routePoints)
-        Toast.makeText(this, "Сохранил следы и расстояние", Toast.LENGTH_SHORT).show()
 
         MapKitFactory.getInstance().onStop()
         stopLocationUpdates()

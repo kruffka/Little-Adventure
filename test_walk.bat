@@ -5,10 +5,8 @@ chcp 65001 >nul
 adb emu geo fix 82.93645149038588 55.00658380246109
 
 adb emu geo fix 82.93656149038588 55.00669380246109
-timeout /t 1 /nobreak >nul
 
 adb emu geo fix 82.93667149038588 55.00680380246109
-timeout /t 1 /nobreak >nul
 
 adb emu geo fix 82.93678149038588 55.00691380246109
 timeout /t 1 /nobreak >nul
