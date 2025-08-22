@@ -1,5 +1,6 @@
 package com.example.little_adventure
 import android.Manifest
+import android.app.Activity
 import android.app.Dialog
 import android.os.Bundle
 import android.widget.Toast
@@ -37,6 +38,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.icu.text.Transliterator
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -70,16 +72,19 @@ import kotlin.math.*
 import android.widget.LinearLayout
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import nl.dionsegijn.konfetti.KonfettiView
+import nl.dionsegijn.konfetti.models.Shape
+import nl.dionsegijn.konfetti.models.Size
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 const val ZOOM_BOUNDARY = 16.4f
 
@@ -164,7 +169,7 @@ class LocationChecker(private val markers: List<MarkerData>) {
 class MainActivity : AppCompatActivity(), CameraListener {
 
     // Координаты для метки (Новосибирскя)
-    private val startLocation = Point(55.00658380246109,82.93645149038588)
+    private val startLocation = Point(55.020569340187535,82.94318904765554)
 
     //  cd C:\Users\andre\AppData\Local\Android\Sdk\platform-tools
     // .\adb.exe emu geo fix 82.93645149038588 55.00658380246109
@@ -196,14 +201,14 @@ class MainActivity : AppCompatActivity(), CameraListener {
             ),
             Achievement(
                 id = 1,
-                title = "Исследователь",
-                description = "Найдите 10 скрытых мест",
+                title = "ГПНТБ",
+                description = "Дошли до ГПНТБ",
                 isSecret = true
             ),
             Achievement(
                 id = 2,
-                title = "Картограф",
-                description = "Добавьте 15 собственных меток",
+                title = "Котик будет рад",
+                description = "Купить корма",
                 isSecret = false
             )
         )
@@ -218,8 +223,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
     var userDistance = Distance(0, 0)
 
     val markers = listOf(
-        MarkerData(0, "Набережная", Point(55.00658380246109,82.93645149038588), R.drawable.ic_pin_new_zoom, "Михайловская Набережная", false),
-        MarkerData(1, "Чего-то еще", Point(55.013565406231386,82.935775039429), R.drawable.ic_pin_new_zoom, "Чего-то еще", false),
+        MarkerData(0, "Выйти из дома", Point(55.02044535608244,82.94367871895479), R.drawable.ic_pin_new_zoom, "Около дома", false),
+        MarkerData(1, "Дойти до площади", Point(55.01572537753534,82.9481780238413), R.drawable.ic_pin_new_zoom, "ГПНТБ", false),
+        MarkerData(2, "Купить корма", Point(55.01815270923798,82.94359234579554), R.drawable.ic_pin_new_zoom, "Ура котик покушает", false),
     )
 
 
@@ -358,9 +364,51 @@ class MainActivity : AppCompatActivity(), CameraListener {
         userPreferences.saveDistance(userDistance)
     }
 
+    fun showConfetti(context: android.content.Context) {
+        // Затем запускаем конфетти
+        val activity = context as? Activity
+        val rootView = activity?.window?.decorView?.findViewById<ViewGroup>(android.R.id.content)
+
+        rootView?.let {
+            val konfettiView = KonfettiView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+
+            it.addView(konfettiView)
+
+            konfettiView.build()
+                .addColors(Color.YELLOW, Color.RED, Color.BLUE, Color.GREEN, Color.MAGENTA)
+                .setDirection(0.0, 359.0)
+                .setSpeed(1f, 5f)
+                .setFadeOutEnabled(true)
+                .setTimeToLive(2000L)
+                .addShapes(Shape.Circle, Shape.Square)
+                .addSizes(Size(8), Size(12), Size(16))
+                .setPosition(
+                    Random.nextInt(-100, konfettiView.width + 100).toFloat(),
+                    Random.nextInt(-100, konfettiView.height + 100).toFloat()
+                )
+                .burst(100)
+
+            // Удаляем View после анимации
+            konfettiView.postDelayed({
+                it.removeView(konfettiView)
+            }, 2500)
+        }
+    }
+
+    fun showToastWithConfetti(context: android.content.Context, message: String) {
+        // Сначала показываем Toast
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+
+        showConfetti(context)
+    }
+
     private fun unlockAchievement(idx: Int) {
         userAchievements[idx].isUnlocked = true
-
         // Получить текущие дату и время
         val currentDateTime = LocalDateTime.now()
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -657,10 +705,10 @@ class MainActivity : AppCompatActivity(), CameraListener {
     private fun logLocationInfo(location: Location) {
         if (showCoords) {
             val speed = (location.speed!!.toDouble() * 3.6).toInt() // km/h
-            coordsText.setText("""Пройдено Метров: ${userDistance.distanceMeters}, Времени: ${formatTime(userDistance.distanceTimeSec)},
-Оставлено Следов: ${routePoints.size}
-координаты: ${location.position.latitude}, ${location.position.longitude}
-Точность: ${location.accuracy} метров, Скорость: ${speed} км/ч""".trimIndent())
+            coordsText.setText("""Время: ${formatTime(userDistance.distanceTimeSec)}; Метров: ${userDistance.distanceMeters}
+Оставлено следов: ${routePoints.size}
+Координаты: ${"%.5f, %.5f; %.2f м".format(location.position.latitude, location.position.longitude, location.accuracy)}
+Скорость: ${speed} км/ч""".trimIndent())
         }
     }
     private fun stopLocationUpdates() {
@@ -818,7 +866,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
                             saveUserAchievements()
                             placemarks[idx].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_visited)))
                         }
-                        Toast.makeText(this@MainActivity, "Так держать", Toast.LENGTH_SHORT).show()
+                        showToastWithConfetti(this@MainActivity, "Так держать \uD83C\uDF8A")
                     },
                     onCancelled = {
                         // Действие при отмене
@@ -989,6 +1037,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         binding.achievementsButton.setOnClickListener {
             showAchievementsDialog(this, AchievementsObject.achievementsList)
+            showConfetti(this@MainActivity)
         }
         binding.achievementsButton.setOnLongClickListener {
             dialogResetSomething("Сброс достижений",
@@ -1033,7 +1082,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         userPreferences.saveTracePoints(routePoints)
 
         MapKitFactory.getInstance().onStop()
-        stopLocationUpdates()
+//        stopLocationUpdates()
 
         super.onStop()
     }
@@ -1055,6 +1104,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         coordsText = findViewById(R.id.coordsView)
         coordsText.movementMethod = ScrollingMovementMethod()
         coordsText.isVisible = false
+        coordsText.setTextColor(Color.WHITE)
         showCoords = false;
     }
 

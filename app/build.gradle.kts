@@ -63,6 +63,7 @@ dependencies {
     implementation("com.yandex.android:maps.mobile:4.4.0-full")
     implementation("com.google.android.gms:play-services-location:21.0.1")
 
-
     implementation("com.google.code.gson:gson:2.10.1")
+
+    implementation("nl.dionsegijn:konfetti:1.3.2")
 }

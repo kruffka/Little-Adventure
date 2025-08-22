@@ -8,6 +8,13 @@
     tools:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar">
 
     <!-- MapView занимает весь экран -->
+    <TextView
+        android:id="@+id/textView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="coordsText"
+        android:textColor="@color/white"/>
+
     <com.yandex.mapkit.mapview.MapView
         android:id="@+id/mapview"
         android:layout_width="match_parent"
@@ -44,7 +51,6 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="8dp"
             android:background="@color/design_default_color_primary_dark">
 
             <!-- Кнопки Слева -->
@@ -52,42 +58,41 @@
                 android:id="@+id/achievementsButton"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
-                android:layout_marginHorizontal="4dp"
-                android:background="@drawable/achievements"
                 android:layout_alignParentLeft="true"
-                android:layout_centerVertical="true"/>
+                android:background="@drawable/achievements"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="32dp"/>
 
             <!-- TextView слева -->
             <TextView
                 android:id="@+id/titleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Little Adventure"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="@color/white"
                 android:layout_centerHorizontal="true"
                 android:layout_centerVertical="true"
-                android:layout_toRightOf="@+id/achievementsButton"/>
+                android:layout_toRightOf="@+id/achievementsButton"
+                android:text="Little Adventure"
+                android:textColor="@color/white"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:paddingBottom="24dp"/>
 
             <!-- Кнопки справа -->
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/coordsButton"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
-                android:layout_centerVertical="true"
                 android:layout_marginHorizontal="8dp"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/ic_show_coords_button"
-                android:layout_toLeftOf="@id/traceButton"/>
+                android:layout_toLeftOf="@id/traceButton"
+                android:background="@drawable/ic_show_coords_button" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/traceButton"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
-                android:background="@drawable/ic_trace_button"
                 android:layout_alignParentRight="true"
-                android:layout_centerVertical="true"/>
+                android:background="@drawable/ic_trace_button" />
 
         </RelativeLayout>
 
