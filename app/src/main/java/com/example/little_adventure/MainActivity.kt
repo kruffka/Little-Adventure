@@ -551,7 +551,37 @@ class MainActivity : AppCompatActivity(), CameraListener {
         var distanceMeters: Int,
         var distanceTimeSec: Long
     )
+    private fun SingleLocationUpdates() {
+        when {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED -> {
+                // Получаем последнее известное местоположение
+                locationManager.requestSingleUpdate(locationListener)
 
+            }
+
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) -> {
+                Toast.makeText(
+                    this,
+                    "Для отслеживания местоположения нужны разрешения",
+                    Toast.LENGTH_LONG
+                ).show()
+
+                requestLocationPermission()
+            }
+
+            else -> {
+                requestLocationPermission()
+            }
+        }
+
+
+    }
     private fun startLocationUpdates() {
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -654,7 +684,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         val locationChecker = LocationChecker(markers)
         val closest_locations = locationChecker.getPointsInRadiusSimple(location)
 //        Log.d("closest", "${closest_locations.size}")
-//        Log.d("Point", "point coords ${point.latitude}, ${point.longitude} ${System.currentTimeMillis()}")
+        Log.d("Coordinates", "point ${point.latitude}, ${point.longitude} ${System.currentTimeMillis()}")
 
         markers.forEach { marker ->
             markers[marker.idx].inside = false
@@ -983,11 +1013,12 @@ class MainActivity : AppCompatActivity(), CameraListener {
         SelectionManager.handleTap(event.geoObject, binding.mapview.map)
         true
     }
+
     private fun startForegroundService() {
         val serviceIntent = Intent(this, ForegroundService::class.java)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
+            ContextCompat.startForegroundService(this, serviceIntent)
         } else {
             startService(serviceIntent)
         }
@@ -997,14 +1028,20 @@ class MainActivity : AppCompatActivity(), CameraListener {
         val serviceIntent = Intent(this, ForegroundService::class.java)
         stopService(serviceIntent)
     }
-    private lateinit var vibrator: Vibrator
+
 
     fun vibratePhone() {
         val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         if (Build.VERSION.SDK_INT >= 26) {
-            vibrator.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
+            try {
+                val randomNumber = Random.nextInt(1, 255)
+                vibrator.vibrate(VibrationEffect.createOneShot(400, randomNumber))
+            } catch (e: Exception) { // просто так, вибратор на самом деле безопасный
+                Toast.makeText(this, "Не безоопасный вибратор", Toast.LENGTH_SHORT).show()
+
+            }
         } else {
-            vibrator.vibrate(200)
+            vibrator.vibrate(400)
         }
     }
 
@@ -1012,9 +1049,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
         super.onCreate(savedInstanceState)
 
         // Для работы на onStops
-        ForegroundService.registerTaskCallback {
-                locationManager.requestSingleUpdate(locationListener)
-        }
+//        ForegroundService.registerTaskCallback {
+//            SingleLocationUpdates()
+//        }
 
         MapKitFactory.setApiKey("") // todo вынести его отсюда!
         MapKitFactory.initialize(this) // Инициализация библиотеки
@@ -1071,6 +1108,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         binding.achievementsButton.setOnClickListener {
             showAchievementsDialog(this, AchievementsObject.achievementsList)
+            vibratePhone()
             showConfetti(this@MainActivity)
         }
         binding.achievementsButton.setOnLongClickListener {
@@ -1099,12 +1137,12 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
     override fun onResume() {
         super.onResume()
-        stopForegroundService()
 
     }
 
     override fun onStart() {
         super.onStart()
+        startForegroundService()
 
         MapKitFactory.getInstance().onStart()
         binding.mapview.onStart()
@@ -1116,7 +1154,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
         userPreferences.saveTracePoints(routePoints)
         MapKitFactory.getInstance().onStop()
         Log.d("check test", "onstop")
-        startForegroundService()
 
         super.onStop()
     }
@@ -1126,6 +1163,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         userPreferences.saveDistance(userDistance)
         userPreferences.saveTracePoints(routePoints)
         Toast.makeText(this, "Сохранил следы и расстояние", Toast.LENGTH_SHORT).show()
+        stopForegroundService()
 
         // Не забываем удалить слушатель
         binding.mapview.map.removeInputListener(inputListener)
