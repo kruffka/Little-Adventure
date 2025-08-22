@@ -38,7 +38,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.icu.text.Transliterator
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -72,9 +71,6 @@ import kotlin.math.*
 import android.widget.LinearLayout
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -83,11 +79,15 @@ import java.time.format.DateTimeFormatter
 import nl.dionsegijn.konfetti.KonfettiView
 import nl.dionsegijn.konfetti.models.Shape
 import nl.dionsegijn.konfetti.models.Size
-import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
-const val ZOOM_BOUNDARY = 16.4f
-
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.fragment.app.Fragment
 
 // Данные для меток (координата + иконка + текст)
 data class MarkerData(
@@ -166,7 +166,14 @@ class LocationChecker(private val markers: List<MarkerData>) {
         }
     }
 }
+
+
 class MainActivity : AppCompatActivity(), CameraListener {
+
+
+
+
+    lateinit var locationManager: LocationManager
 
     // Координаты для метки (Новосибирскя)
     private val startLocation = Point(55.020569340187535,82.94318904765554)
@@ -233,7 +240,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
     companion object {
         private var routePolyline = mutableListOf<PolylineMapObject>()
     }
-
 
     // TODO сделать подобное с шаблонами или как-то еще для userAchievements и coords..
     // TODO тут наверное гонки потоков повсюду -_-
@@ -476,7 +482,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
     private fun dialogResetSomething(title: String, message: String, msgOnSuccess: String, onResetConfirmed: () -> Unit) {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            hint = "Введите пароль"
+            hint = "12345"
         }
 
         AlertDialog.Builder(this)
@@ -488,7 +494,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
                     onResetConfirmed()
                     Toast.makeText(this, msgOnSuccess, Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Неверный пароль!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Неверный код", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Отмена", null)
@@ -546,7 +552,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
         var distanceTimeSec: Long
     )
 
-    private lateinit var locationManager: LocationManager
     private fun startLocationUpdates() {
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -563,7 +568,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         // Подписываемся на обновления местоположения
         locationManager.subscribeForLocationUpdates(
             0.01,
-            5 * 5000L, // хз почему, но 3-4 секунды здесь это 25к мс..
+            5 * 6000L, // хз почему, но 5 секунды здесь это 30к мс..
             0.0,
             true,
             FilteringMode.OFF,
@@ -574,7 +579,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         locationManager.requestSingleUpdate(locationListener)
     }
     // Настройки местоположения
-    private val locationListener = object : LocationListener {
+    val locationListener = object : LocationListener {
         override fun onLocationUpdated(location: Location) {
             updateUserLocationOnMap(location)
         }
@@ -614,7 +619,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
     private fun updateUserLocationOnMap(location: Location) {
         val point = Point(location.position.latitude, location.position.longitude)
-
         if (userPlacemark == null) {
 
             // Создаем маркер пользователя
@@ -622,7 +626,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
                 setUserData("user_location")
                 isDraggable = false
                 setText("Это я")
-
                 isVisible = true
                 zIndex = 2.0f // Основная иконка поверх фона
 
@@ -651,6 +654,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         val locationChecker = LocationChecker(markers)
         val closest_locations = locationChecker.getPointsInRadiusSimple(location)
 //        Log.d("closest", "${closest_locations.size}")
+//        Log.d("Point", "point coords ${point.latitude}, ${point.longitude} ${System.currentTimeMillis()}")
 
         markers.forEach { marker ->
             markers[marker.idx].inside = false
@@ -866,6 +870,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
                             saveUserAchievements()
                             placemarks[idx].setIcon(ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_visited)))
                         }
+                        vibratePhone()
                         showToastWithConfetti(this@MainActivity, "Так держать \uD83C\uDF8A")
                     },
                     onCancelled = {
@@ -978,10 +983,39 @@ class MainActivity : AppCompatActivity(), CameraListener {
         SelectionManager.handleTap(event.geoObject, binding.mapview.map)
         true
     }
+    private fun startForegroundService() {
+        val serviceIntent = Intent(this, ForegroundService::class.java)
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+    }
+
+    private fun stopForegroundService() {
+        val serviceIntent = Intent(this, ForegroundService::class.java)
+        stopService(serviceIntent)
+    }
+    private lateinit var vibrator: Vibrator
+
+    fun vibratePhone() {
+        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        if (Build.VERSION.SDK_INT >= 26) {
+            vibrator.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            vibrator.vibrate(200)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Для работы на onStops
+        ForegroundService.registerTaskCallback {
+                locationManager.requestSingleUpdate(locationListener)
+        }
+
         MapKitFactory.setApiKey("") // todo вынести его отсюда!
         MapKitFactory.initialize(this) // Инициализация библиотеки
         binding = ActivityMainBinding.inflate(layoutInflater) // Раздуваем макет только после того, как установили API-ключ
@@ -1027,7 +1061,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
         binding.coordsButton.setOnLongClickListener {
             dialogResetSomething("Сброс пройденного времени и расстояния",
-                "Для сброса введите пароль:",
+                "Для сброса введите код:",
                 "Расстояние и время сброшены",
                 onResetConfirmed = {
                     resetAllDistance()
@@ -1041,7 +1075,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
         binding.achievementsButton.setOnLongClickListener {
             dialogResetSomething("Сброс достижений",
-                "Для сброса всех достижений введите пароль:",
+                "Для сброса всех достижений введите код:",
                 "Ачивки сброшены",
                 onResetConfirmed = {
                     resetAllAchievements()
@@ -1055,7 +1089,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         binding.traceButton.setOnLongClickListener {
             dialogResetSomething("Сброс следов",
-                "Для сброса следов введите пароль:",
+                "Для сброса следов введите код:",
                 "Следы сброшены",
                 onResetConfirmed = {
                     resetAllTracePoints()
@@ -1065,13 +1099,13 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
     override fun onResume() {
         super.onResume()
+        stopForegroundService()
+
     }
 
     override fun onStart() {
         super.onStart()
-        loadUserAchievements()
-        loadUserTracePoints()
-        loadUserDistance()
+
         MapKitFactory.getInstance().onStart()
         binding.mapview.onStart()
     }
@@ -1080,9 +1114,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
         binding.mapview.onStop()
         userPreferences.saveDistance(userDistance)
         userPreferences.saveTracePoints(routePoints)
-
         MapKitFactory.getInstance().onStop()
-//        stopLocationUpdates()
+        Log.d("check test", "onstop")
+        startForegroundService()
 
         super.onStop()
     }
@@ -1214,6 +1248,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         )
     }
+    private val ZOOM_BOUNDARY = 16.4f
 
     override fun onCameraPositionChanged(
         map: Map,
