@@ -136,7 +136,7 @@ fun showCustomConfirmationDialog(
 class LocationChecker(private val markers: List<MarkerData>) {
 
     companion object {
-        const val RADIUS_METERS = 50.0
+        const val RADIUS_METERS = 30.0
 
     // Функция вычисления расстояния по формуле Haversine
         fun calculateDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
@@ -171,8 +171,6 @@ class LocationChecker(private val markers: List<MarkerData>) {
 class MainActivity : AppCompatActivity(), CameraListener {
 
 
-
-
     lateinit var locationManager: LocationManager
 
     // Координаты для метки (Новосибирскя)
@@ -182,42 +180,269 @@ class MainActivity : AppCompatActivity(), CameraListener {
     // .\adb.exe emu geo fix 82.93645149038588 55.00658380246109
     //
 
-    // Первое путешествие
-    // Любопытный кот
-    // Не заблудился (пока что)
-    // Турист поневоле
-    // Исследователь
-    // Картограф
-    // Краевед
-    // Парковый патруль
-    // Подземный король
-    // Секретный агент
-    // Спутниковый шпион
-    // Дальнобойщик
-    // Легенда картографии
-    // Peak
 
     // Создаем список ачивок
     object AchievementsObject {
         var achievementsList = listOf(
             Achievement(
                 id = 0,
-                title = "Первые шаги",
+                title = "Не заблудился (пока что)",
                 description = "Откройте свою первую метку на карте",
-                isSecret = true
+                isSecret = false
             ),
             Achievement(
                 id = 1,
-                title = "ГПНТБ",
-                description = "Дошли до ГПНТБ",
-                isSecret = true
+                title = "Фасолька",
+                description = "Купить попить и поесть в путь дорогу",
+                isSecret = false
             ),
             Achievement(
                 id = 2,
-                title = "Котик будет рад",
-                description = "Купить корма",
+                title = "Хмм?",
+                description = "Розовая пантера",
+                isSecret = true
+            ),
+            Achievement(
+                id = 3,
+                title = "Аллилуйя",
+                description = "Найти ангела",
+                isSecret = true
+            ),
+            Achievement(
+                id = 4,
+                title = "Дракоша в галошх",
+                description = "Проникнуть за забор",
+                isSecret = false
+            ),
+            Achievement(
+                id = 5,
+                title = "Сказочный ****",
+                description = "Гриб",
+                isSecret = true
+            ),
+            Achievement(
+                id = 6,
+                title = "Это не конфета",
+                description = "Гуливер",
+                isSecret = true
+            ),
+            Achievement(
+                id = 7,
+                title = "Скорее распутывай",
+                description = "Найти ленту Мёбиуса",
+                isSecret = false
+            ),
+            Achievement(
+                id = 8,
+                title = "Может поцелуй?",
+                description = "Найти место для поцелуя",
+                isSecret = true
+            ),
+            Achievement(
+                id = 9,
+                title = "Ну давай-давай ч.1",
+                description = "Найти качели раз",
+                isSecret = false
+            ),
+            Achievement(
+                id = 10,
+                title = "Ну давай-давай ч.2",
+                description = "Найти качели два",
+                isSecret = false
+            ),
+            Achievement(
+                id = 11,
+                title = "Качели за военной горкой",
+                description = "Прокатиться",
+                isSecret = false
+            ),
+            Achievement(
+                id = 12,
+                title = "Прохладенько",
+                description = "Найти летом Снежную сибирскую стужу",
+                isSecret = false
+            ),
+            Achievement(
+                id = 13,
+                title = "Ну что, аниме?",
+                description = "Угадать аниме",
+                isSecret = false
+            ),
+            Achievement(
+                id = 14,
+                title = "Змейка",
+                description = "Найти питона на улице",
+                isSecret = false
+            ),
+            Achievement(
+                id = 15,
+                title = "Обнимашки?",
+                description = "Приобнять обнимашку",
+                isSecret = false
+            ),
+            Achievement(
+                id = 16,
+                title = "Как отсюда выбраться?",
+                description = "Найти Оазис",
+                isSecret = false
+            ),
+            Achievement(
+                id = 17,
+                title = "Всем пришвартоваться!",
+                description = "Проникнуть на борт",
+                isSecret = false
+            ),
+            Achievement(
+                id = 18,
+                title = "Пу-пу-пу",
+                description = "Потрогать рыбку у Фонтана",
+                isSecret = false
+            ),
+            Achievement(
+                id = 19,
+                title = "Классика",
+                description = "Найти Тургенева",
+                isSecret = true
+            ),
+            Achievement(
+                id = 20,
+                title = "Декоративный камень",
+                description = "Не споткнуться о камень",
+                isSecret = false
+            ),
+            Achievement(
+                id = 21,
+                title = "Сургут рядом",
+                description = "Найти скульптуру Оленеводы",
+                isSecret = true
+            ),
+            Achievement(
+                id = 22,
+                title = "Ради Науки",
+                description = "Погрызть камень",
+                isSecret = false
+            ),
+            Achievement(
+                id = 23,
+                title = "Японский камень",
+                description = "Представить сколько собак гуляло рядом с ним..",
+                isSecret = true
+            ),
+            Achievement(
+                id = 24,
+                title = "Стихи",
+                description = "Прочитать стихи Ахматовой",
+                isSecret = true
+            ),
+            Achievement(
+                id = 25,
+                title = "Алиса в стране чайников",
+                description = "Попросить Алису выключить свет в кабинете",
+                isSecret = false
+            ),
+            Achievement(
+                id = 26,
+                title = "Оно того не стоило",
+                description = "Посмотреть граффити",
+                isSecret = true
+            ),
+            Achievement(
+                id = 27,
+                title = "Качели I",
+                description = "Пробраться и прокатиться",
+                isSecret = false
+            ),
+            Achievement(
+                id = 28,
+                title = "Качели II",
+                description = "Пробраться и прокатиться",
+                isSecret = true
+            ),
+            Achievement(
+                id = 29,
+                title = "Качели III",
+                description = "Пробраться и прокатиться",
+                isSecret = true
+            ),
+            Achievement(
+                id = 30,
+                title = "Качели IV",
+                description = "Пробраться и прокатиться",
+                isSecret = true
+            ),
+            Achievement(
+                id = 31,
+                title = "Качели V",
+                description = "Пробраться и прокатиться",
+                isSecret = true
+            ),
+            Achievement(
+                id = 32,
+                title = "Качели VI",
+                description = "Пробраться и прокатиться",
+                isSecret = true
+            ),
+            Achievement(
+                id = 33,
+                title = "Любопытный кот",
+                description = "Тут что-то должно быть если координаты не подвели",
+                isSecret = true
+            ),
+            Achievement(
+                id = 34,
+                title = "Секретный Агент",
+                description = "Проникнуть в Чикаго",
+                isSecret = true
+            ),
+            Achievement(
+                id = 35,
+                title = "Тссс...",
+                description = "Тихонько покачаться на качельках",
+                isSecret = false
+            ),
+            Achievement(
+                id = 36,
+                title = "Турист поневоле",
+                description = "Посетить место где был Кокос",
+                isSecret = true
+            ),
+            Achievement(
+                id = 37,
+                title = "Улица Лескова",
+                description = "Ну и Дом тоже Лескова",
+                isSecret = true
+            ),
+            Achievement(
+                id = 38,
+                title = "Лампочка",
+                description = "Проверить работает ли лампочка",
+                isSecret = false
+            ),
+            Achievement(
+                id = 39,
+                title = "Дальнобойщик",
+                description = "Сходить за тридяветь земель, чтобы увидеть рыбку",
+                isSecret = true
+            ),
+            Achievement(
+                id = 40,
+                title = "Краевед",
+                description = "Найти медведя в городе",
+                isSecret = false
+            ),
+            Achievement(
+                id = 41,
+                title = "Исследователь",
+                description = "Найти Дон Кихота",
+                isSecret = false
+            ),
+            Achievement(
+                id = 42,
+                title = "Peak",
+                description = "Дойти до финальной точки",
                 isSecret = false
             )
+
         )
     }
     var userAchievements = List(AchievementsObject.achievementsList.size) { index ->
@@ -230,11 +455,51 @@ class MainActivity : AppCompatActivity(), CameraListener {
     var userDistance = Distance(0, 0)
 
     val markers = listOf(
-        MarkerData(0, "Выйти из дома", Point(55.02044535608244,82.94367871895479), R.drawable.ic_pin_new_zoom, "Около дома", false),
-        MarkerData(1, "Дойти до площади", Point(55.01572537753534,82.9481780238413), R.drawable.ic_pin_new_zoom, "ГПНТБ", false),
-        MarkerData(2, "Купить корма", Point(55.01815270923798,82.94359234579554), R.drawable.ic_pin_new_zoom, "Ура котик покушает", false),
-    )
+        MarkerData(0, "Выйти из дома", Point(55.02044535608244,82.94367871895479), R.drawable.ic_pin_new_zoom, "Первые шаги", false),
+        MarkerData(1, "Фасолька", Point(55.018801295917896,82.94509500261452), R.drawable.ic_start, "Вкусняшки?", inside = false),
+        MarkerData(2, "Хмм", Point(55.017903186821975,82.94374366615878), R.drawable.ic_pin_new_zoom, "Pinkish", inside = false),
+        MarkerData(3, "Ангел", Point(55.01959838423519,82.94669636818436), R.drawable.ic_pin_new_zoom, "Аллилуйя", inside = false),
+        MarkerData(4, "За забором", Point(55.02042115738532,82.94727317298754), R.drawable.ic_pin_new_zoom, "Качели", inside = false),
+        MarkerData(5, "Не конфета", Point(55.01958563041036,82.94893268571892), R.drawable.ic_pin_new_zoom, "Гуливер", inside = false),
+        MarkerData(6, "?", Point(55.02017631619942,82.94656167716849), R.drawable.ic_pin_new_zoom, "Сказочный ****", inside = false),
+        MarkerData(7, "Лента Мёбиуса", Point(55.01578326661023,82.94826694532155), R.drawable.ic_pin_new_zoom, "Математика", inside = false),
+        MarkerData(8, "Первое свидание", Point(55.01565225983447,82.94782974525212), R.drawable.ic_pin_new_zoom, "Любоф", inside = false),
+        MarkerData(9, "Ну давай-давай", Point(55.01861939727456,82.9460163003578), R.drawable.ic_pin_new_zoom, "Раз", inside = false),
+        MarkerData(10, "Ну давай-давай", Point(55.01815638463347,82.94449531169809), R.drawable.ic_pin_new_zoom, "Два", inside = false),
+        MarkerData(11, "Качелиии", Point(55.027578295307464,82.94030190609497), R.drawable.ic_pin_new_zoom, "Где-то тут", inside = false),
+        MarkerData(12, "Не замерзай", Point(55.02671681092838,82.93955507610016), R.drawable.ic_pin_new_zoom, "Прохладненько", inside = false),
+        MarkerData(13, "Аниме", Point(55.02228366450625,82.93920119286491), R.drawable.ic_pin_new_zoom, "Ну что", inside = false),
+        MarkerData(14, "Сверху похоже", Point(55.024926368786396,82.94207782952212), R.drawable.ic_pin_new_zoom, "Змейка", inside = false),
+        MarkerData(15, "Обнимаются", Point(55.023804577363755,82.95014591423892), R.drawable.ic_pin_new_zoom, "Обнимающие человечки", inside = false),
+        MarkerData(16, "Вода? Пальмы? Песок?", Point(55.024390131765784,82.95042486397644), R.drawable.ic_pin_new_zoom, "Оазис", inside = false),
+        MarkerData(17, "Матросы", Point(55.021119605123154,82.93239550208501), R.drawable.ic_pin_new_zoom, "Адмиралы", inside = false),
+        MarkerData(18, "Драконыч", Point(55.018346596430014,82.93482185548024), R.drawable.ic_pin_new_zoom, "Гав", inside = false),
+        MarkerData(19, "И.С. Тургенев", Point(55.02096263495173,82.94723181338131), R.drawable.ic_pin_new_zoom, "Тургенев", inside = false),
+        MarkerData(20, "Декоративный камень", Point(55.01838385034477,82.93513834229648), R.drawable.ic_pin_new_zoom, "Скульптура", inside = false),
+        MarkerData(21, "Скульптура", Point(55.0154273612931,82.93998246773926), R.drawable.ic_pin_new_zoom, "Оленеводы", inside = false),
+        MarkerData(22, "Грызем", Point(55.015885463382205,82.93468001258229), R.drawable.ic_pin_new_zoom, "Гранит Науки", inside = false),
+        MarkerData(23, "Новосибирск и Саппоро", Point(55.02454574692007,82.93577325950058), R.drawable.ic_pin_new_zoom, "Камень", inside = false),
+        MarkerData(24, "Ахматовой", Point(55.01615120675739,82.94135203390398), R.drawable.ic_pin_new_zoom, "Стихи", inside = false),
+        MarkerData(25, "Включи чайник", Point(55.01275005118775,82.9431356861816), R.drawable.ic_pin_new_zoom, "Алиса", inside = false),
+        MarkerData(26, "Стоило ли того?", Point(55.01573656113844,82.96059920467732), R.drawable.ic_pin_new_zoom, "Пару граффити", inside = false),
+        MarkerData(27, "Качели", Point(55.01201436788194,82.9422459027215), R.drawable.ic_pin_new_zoom, "Качели", inside = false),
+        MarkerData(28, "Качели", Point(55.01200551634871,82.94693549194159), R.drawable.ic_pin_new_zoom, "Качели", inside = false),
+        MarkerData(29, "Качели", Point(55.009243651074314,82.94334291682574), R.drawable.ic_pin_new_zoom, "Качели", inside = false),
+        MarkerData(30, "Качели", Point(55.009158868146685,82.94434606299734), R.drawable.ic_pin_new_zoom, "Качели", inside = false),
+        MarkerData(31, "Качели", Point(55.01202226994786,82.93707908413596), R.drawable.ic_pin_new_zoom, "Покатушки", inside = false),
+        MarkerData(32, "Качели", Point(55.01065849729219,82.93545385394488), R.drawable.ic_pin_new_zoom, "Качели", inside = false),
+        MarkerData(33, "Вау", Point(55.01435539217383,82.93611136651349), R.drawable.ic_pin_new_zoom, "А как", inside = false),
+        MarkerData(34, "Было дело", Point(55.019766289654854,82.94099294360787), R.drawable.ic_pin_new_zoom, "Чикаго", inside = false),
+        MarkerData(35, "Неплохо", Point(55.024761038881245,82.94698758487856), R.drawable.ic_pin_new_zoom, "Тихо", inside = false),
+        MarkerData(36, "Тут был Кокос", Point(55.02438813764259,82.9468534744278), R.drawable.ic_pin_new_zoom, "Арт", inside = false),
+        MarkerData(37, "Тут был Лесков", Point(55.02213837371844,82.94931100322995), R.drawable.ic_pin_new_zoom, "Дом", inside = false),
+        MarkerData(38, "Светит?", Point(55.01455589023767,82.93115090237593), R.drawable.ic_pin_new_zoom, "Лампочка", inside = false),
+        MarkerData(39, "Буль-буль", Point(55.008350565794146,82.95907162996417), R.drawable.ic_pin_new_zoom, "Рыба", inside = false),
+        MarkerData(40, "Косолапый", Point(55.00850568097564,82.9591419929327), R.drawable.ic_pin_new_zoom, "Мишка", inside = false),
+        MarkerData(41, "Дон Кихот", Point(55.00987065514145,82.93415447210518), R.drawable.ic_pin_new_zoom, "Дон Кихот", inside = false),
+        MarkerData(42, "Финал", Point(55.01998291480041,82.93133761231631), R.drawable.ic_finish, "Peak", inside = false),
 
+    )
 
 
     companion object {
@@ -1259,13 +1524,12 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
     private fun setMarkerInStartLocation() {
         mapObjectCollection = binding.mapview.map.mapObjects // Инициализируем коллекцию различных объектов на карте
-        val marker_svg = createBitmapFromVector(R.drawable.ic_pin_new_zoom)
 
         // Добавляем метки в цикле
         markers.forEachIndexed  { _, marker ->
             val placemark = mapObjectCollection.addPlacemark().apply {
                 // Настройки внешнего вида метки
-                setIcon(ImageProvider.fromBitmap(marker_svg))
+                setIcon(ImageProvider.fromBitmap(createBitmapFromVector(marker.iconRes)))
                 setText(marker.text)
                 setOpacity(0.7f)
                 geometry = marker.position
@@ -1286,7 +1550,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         )
     }
-    private val ZOOM_BOUNDARY = 16.4f
+    private val ZOOM_BOUNDARY = 18.0f
 
     override fun onCameraPositionChanged(
         map: Map,
@@ -1336,7 +1600,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
                         } else {
                             placemarks[index].setIcon(
                                 ImageProvider.fromBitmap(
-                                    createBitmapFromVector(R.drawable.ic_pin_new_zoom)
+                                    createBitmapFromVector(markers[index].iconRes)
                                 )
                             )
                         }
