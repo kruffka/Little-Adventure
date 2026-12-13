@@ -1,0 +1,13 @@
+# Единый стиль переводов строк: в репозитории LF, батники — CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.jar binary
+*.keystore binary
+*.jks binary
+*.apk binary
