@@ -1,0 +1,11 @@
+# Скопируйте этот файл в local.properties и заполните значения.
+# local.properties лежит в .gitignore и в репозиторий не попадает.
+
+# Путь к Android SDK.
+# Windows: sdk.dir=C\:\\Users\\<user>\\AppData\\Local\\Android\\Sdk
+# Linux/macOS: sdk.dir=/home/<user>/Android/Sdk
+sdk.dir=/path/to/Android/Sdk
+
+# Ключ Yandex MapKit. Получить: https://developer.tech.yandex.ru/
+# Вместо файла можно задать переменную окружения YANDEX_MAPS_API_KEY.
+YANDEX_MAPS_API_KEY=your-yandex-mapkit-api-key

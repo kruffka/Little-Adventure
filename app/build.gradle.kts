@@ -1,12 +1,30 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
+/**
+ * Ключ Yandex MapKit берётся из local.properties (файл в .gitignore) или из
+ * переменной окружения YANDEX_MAPS_API_KEY. В репозиторий ключ не попадает.
+ */
+val yandexMapsApiKey: String = run {
+    val localProperties = Properties()
+    val localFile = rootProject.file("local.properties")
+    if (localFile.exists()) {
+        localFile.inputStream().use { localProperties.load(it) }
+    }
+    localProperties.getProperty("YANDEX_MAPS_API_KEY")
+        ?: System.getenv("YANDEX_MAPS_API_KEY")
+        ?: ""
+}
+
 android {
     namespace = "com.example.little_adventure"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.example.little_adventure"
@@ -16,6 +34,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "YANDEX_MAPS_API_KEY", "\"$yandexMapsApiKey\"")
     }
 
     buildTypes {
@@ -37,6 +57,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        buildConfig = true
     }
 }
 
@@ -66,7 +87,4 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
 
     implementation("nl.dionsegijn:konfetti:1.3.2")
-
-    implementation("androidx.work:work-runtime-ktx:2.9.0")
-    implementation("androidx.work:work-runtime:2.9.0")
 }

@@ -8,13 +8,6 @@
     tools:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar">
 
     <!-- MapView занимает весь экран -->
-    <TextView
-        android:id="@+id/textView"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="coordsText"
-        android:textColor="@color/white"/>
-
     <com.yandex.mapkit.mapview.MapView
         android:id="@+id/mapview"
         android:layout_width="match_parent"

@@ -1,15 +1,37 @@
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Android Studio / IntelliJ IDEA
+.idea/
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Локальная конфигурация и секреты (НЕ коммитим)
 local.properties
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+
+# Артефакты сборки
+*.apk
+*.aab
+app/release/
+
+# Прочее
+.DS_Store
+*.hprof
+
+# Локальные инструменты разработки (JDK и т.п.)
+.toolchain/
+
+# Локальный Gradle-кэш и JDK для CI/разработки
+.gradle-home/
+.android-home/
+.android-sdk/
+.kotlin/
