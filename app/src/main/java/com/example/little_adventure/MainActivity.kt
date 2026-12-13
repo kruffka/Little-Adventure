@@ -7,35 +7,37 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.text.InputType
 import android.text.method.ScrollingMovementMethod
 import android.util.Log
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
-import android.view.WindowManager
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
+import com.example.little_adventure.data.AchievementsData
+import com.example.little_adventure.data.MarkersData
+import com.example.little_adventure.data.ProgressStorage
 import com.example.little_adventure.databinding.ActivityMainBinding
+import com.example.little_adventure.model.AchievementProgress
+import com.example.little_adventure.model.Distance
+import com.example.little_adventure.model.MarkerData
+import com.example.little_adventure.ui.showAchievementDetails
+import com.example.little_adventure.ui.showAchievementsDialog
+import com.example.little_adventure.ui.showCustomConfirmationDialog
+import com.example.little_adventure.ui.showResetDialog
+import com.example.little_adventure.util.GeoMath
+import com.example.little_adventure.util.LocationChecker
 import com.yandex.mapkit.Animation
 import com.yandex.mapkit.GeoObject
 import com.yandex.mapkit.MapKitFactory
@@ -97,6 +99,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
     var userDistance = Distance(0, 0)
 
     val markers = MarkersData.list
+
+    private val locationChecker = LocationChecker(markers)
 
     /** Линия следа на карте: одна на весь маршрут. */
     private var routePolyline: PolylineMapObject? = null
@@ -221,125 +225,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
         progress.isUnlocked = true
         progress.unlockDate = LocalDateTime.now().format(UNLOCK_DATE_FORMAT)
     }
-    private fun createAchievementView(context: Context, achievement: Achievement): View {
-        return LayoutInflater.from(context).inflate(R.layout.item_achievement, null).apply {
-            // Находим элементы
-            val imageView = findViewById<ImageView>(R.id.achievementImage)
-            val titleTextView = findViewById<TextView>(R.id.achievementTitle)
-            val descTextView = findViewById<TextView>(R.id.achievementDescription)
-            val unlockDateTextView = findViewById<TextView>(R.id.unlockDate)
-            val container = findViewById<LinearLayout>(R.id.achievementContainer)
-
-            // Устанавливаем данные
-            imageView.setImageResource(R.drawable.achievements)
-            titleTextView.text = achievement.title
-            descTextView.text = if (achievement.isSecret && !userAchievements[achievement.id].isUnlocked) "Секретное \uD83D\uDC40" else achievement.description
-            // Настройка в зависимости от того, разблокирована ли ачивка
-            if (userAchievements[achievement.id].isUnlocked) {
-                container.alpha = 1f
-                unlockDateTextView.visibility = View.VISIBLE
-                unlockDateTextView.text = "Получено: ${userAchievements[achievement.id].unlockDate}"
-                container.background = ContextCompat.getDrawable(context, R.drawable.ic_launcher_background)
-            } else {
-                container.alpha = 0.6f
-                unlockDateTextView.visibility = View.GONE
-                container.background = ContextCompat.getDrawable(context, R.drawable.ic_launcher_background)
-            }
-
-            // Обработчик клика
-            setOnClickListener {
-                showAchievementDetails(achievement)
-            }
-        }
-    }
-
-    private fun showAchievementDetails(achievement: Achievement) {
-        val dialog = Dialog(this).apply {
-            setContentView(R.layout.dialog_achievement_detail)
-            window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window?.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-            )
-        }
-
-        // Заполняем данными
-        dialog.findViewById<ImageView>(R.id.detailImage).setImageResource(R.drawable.achievements)
-        dialog.findViewById<TextView>(R.id.detailTitle).text = achievement.title
-        dialog.findViewById<TextView>(R.id.detailDescription).text =  if (achievement.isSecret && !userAchievements[achievement.id].isUnlocked) "Секретное \uD83D\uDC40" else achievement.description
-
-        if (userAchievements[achievement.id].isUnlocked) {
-            dialog.findViewById<TextView>(R.id.detailUnlockDate).text = "Получено: ${userAchievements[achievement.id].unlockDate}"
-        } else {
-            dialog.findViewById<TextView>(R.id.detailUnlockDate).text = "Еще не получено"
-        }
-
-        dialog.findViewById<View>(R.id.closeButton).setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.show()
-    }
-    private fun dialogResetSomething(title: String, message: String, msgOnSuccess: String, onResetConfirmed: () -> Unit) {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            hint = "Код"
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setView(input)
-            .setPositiveButton("Сбросить") { dialog, which ->
-                if (input.text.toString() == RESET_CODE) {
-                    onResetConfirmed()
-                    Toast.makeText(this, msgOnSuccess, Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Неверный код", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
-    }
-    private fun showAchievementsDialog(context: Context, achievements: List<Achievement>) {
-        val dialog = Dialog(context).apply {
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
-            setCancelable(true)
-            setContentView(R.layout.dialog_achievements)
-
-            // Настройка прозрачного фона
-            window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window?.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT
-            )
-
-            // Убираем анимацию чтобы избежать ошибки
-            window?.attributes?.windowAnimations = 0
-        }
-
-        val container = dialog.findViewById<LinearLayout>(R.id.achievementsContainer)
-        val closeButton = dialog.findViewById<Button>(R.id.closeButton) // Добавляем кнопку
-
-        // Очищаем контейнер и добавляем ачивки
-        container.removeAllViews()
-
-        achievements.forEach { achievement ->
-            val achievementView = createAchievementView(context, achievement)
-            container.addView(achievementView)
-        }
-
-        // Закрытие по кнопке
-        closeButton.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        // Закрытие по клику вне диалога
-        dialog.setCanceledOnTouchOutside(true)
-
-        dialog.show()
-    }
-
     private fun startLocationUpdates() {
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -353,12 +238,13 @@ class MainActivity : AppCompatActivity(), CameraListener {
             return
         }
 
-        // Подписываемся на обновления местоположения: дистанция 1%, интервал 30 с.
+        // Точность 5 м, обновление не чаще раза в 5 секунд, без фонового режима:
+        // отдельного foreground-сервиса в приложении нет.
         locationManager.subscribeForLocationUpdates(
-            0.01,
-            30_000L,
+            5.0,
+            5_000L,
             0.0,
-            true,
+            false,
             FilteringMode.OFF,
             locationListener
         )
@@ -425,13 +311,23 @@ class MainActivity : AppCompatActivity(), CameraListener {
             moveCameraToLocation(location.position)
         }
 
-        logLocationInfo(location)
         logTraceToArray(location)
+        logLocationInfo(location)
 
-        // Обновляем, какие метки сейчас в радиусе срабатывания.
+        // Обновляем, какие метки сейчас в радиусе срабатывания, и перерисовываем
+        // иконки только у тех меток, где состояние реально изменилось.
+        val previousInside = markers.map { it.inside }
         markers.forEach { it.inside = false }
-        val locationChecker = LocationChecker(markers)
         locationChecker.getPointsInRadius(location).forEach { it.inside = true }
+        markers.forEachIndexed { index, marker ->
+            if (previousInside[index] != marker.inside) {
+                placemarks.getOrNull(index)?.setIcon(
+                    ImageProvider.fromBitmap(
+                        createBitmapFromVector(markerIconFor(index, zoomValue >= ZOOM_BOUNDARY))
+                    )
+                )
+            }
+        }
     }
 
     private var prevLocation: Point? = null
@@ -449,6 +345,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
             )
             if (distance > MIN_TRACE_DISTANCE_METERS) {
                 routePoints.add(currentPoint)
+                trimTracePoints()
                 if (traceModeEnabled) {
                     addTraceLineToRoute()
                 }
@@ -480,7 +377,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
             val speed = ((location.speed ?: 0.0) * 3.6).toInt() // km/h
             coordsText.setText("""Время: ${formatTime(userDistance.distanceTimeSec)}; Метров: ${userDistance.distanceMeters}
 Оставлено следов: ${routePoints.size}
-Координаты: ${"%.5f, %.5f; %.2f м".format(location.position.latitude, location.position.longitude, location.accuracy)}
+Координаты: ${"%.5f, %.5f; %.2f м".format(location.position.latitude, location.position.longitude, location.accuracy ?: 0.0)}
 Скорость: ${speed} км/ч""".trimIndent())
         }
     }
@@ -594,6 +491,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
     val placemarks = mutableListOf<PlacemarkMapObject>()
     private lateinit var mapObjectCollection: MapObjectCollection // Коллекция различных объектов на карте
     private lateinit var binding: ActivityMainBinding
+    private var activeDialog: Dialog? = null
     private lateinit var searchManager: SearchManager
     private lateinit var searchSession: Session
     private val mapObjectTapListener = object : MapObjectTapListener {
@@ -615,7 +513,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
                         unlockAchievement(idx)
                         saveUserAchievements()
                         placemarks.getOrNull(idx)?.setIcon(
-                            ImageProvider.fromBitmap(createBitmapFromVector(R.drawable.ic_pin_visited))
+                            ImageProvider.fromBitmap(
+                                createBitmapFromVector(markerIconFor(idx, zoomValue >= ZOOM_BOUNDARY))
+                            )
                         )
                         vibratePhone()
                         showToastWithConfetti(this@MainActivity, "Так держать \uD83C\uDF8A")
@@ -803,26 +703,32 @@ class MainActivity : AppCompatActivity(), CameraListener {
             showCoordinates()
         }
         binding.coordsButton.setOnLongClickListener {
-            dialogResetSomething("Сброс пройденного времени и расстояния",
+            showResetDialog(
+                this,
+                "Сброс пройденного времени и расстояния",
                 "Для сброса введите код:",
                 "Расстояние и время сброшены",
-                onResetConfirmed = {
-                    resetAllDistance()
-                })
+                RESET_CODE
+            ) { resetAllDistance() }
             true
         }
 
         binding.achievementsButton.setOnClickListener {
-            showAchievementsDialog(this, AchievementsData.list)
+            activeDialog?.dismiss()
+            activeDialog = showAchievementsDialog(this, AchievementsData.list, userAchievements) { achievement ->
+                activeDialog?.dismiss()
+                activeDialog = showAchievementDetails(this, achievement, userAchievements)
+            }
             vibratePhone()
         }
         binding.achievementsButton.setOnLongClickListener {
-            dialogResetSomething("Сброс достижений",
+            showResetDialog(
+                this,
+                "Сброс достижений",
                 "Для сброса всех достижений введите код:",
                 "Ачивки сброшены",
-                onResetConfirmed = {
-                    resetAllAchievements()
-                })
+                RESET_CODE
+            ) { resetAllAchievements() }
             true
         }
         // под gps кнопка trace
@@ -831,22 +737,28 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
 
         binding.traceButton.setOnLongClickListener {
-            dialogResetSomething("Сброс следов",
+            showResetDialog(
+                this,
+                "Сброс следов",
                 "Для сброса следов введите код:",
                 "Следы сброшены",
-                onResetConfirmed = {
-                    resetAllTracePoints()
-                })
+                RESET_CODE
+            ) { resetAllTracePoints() }
             true
         }
     }
     override fun onStart() {
         super.onStart()
+        if (!::binding.isInitialized) return
         MapKitFactory.getInstance().onStart()
         binding.mapview.onStart()
     }
 
     override fun onStop() {
+        if (!::binding.isInitialized) {
+            super.onStop()
+            return
+        }
         if (::progressStorage.isInitialized) {
             progressStorage.saveDistance(userDistance)
             progressStorage.saveTracePoints(routePoints)
@@ -864,6 +776,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
             progressStorage.saveTracePoints(routePoints)
 
             binding.mapview.map.removeInputListener(inputListener)
+            binding.mapview.map.removeCameraListener(this)
+            if (::searchSession.isInitialized) searchSession.cancel()
+            activeDialog?.dismiss()
             stopLocationUpdates()
         }
 
@@ -889,8 +804,8 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
     }
     private fun performGpsAction() {
-        checkUserLocation()
         followGPS = !followGPS
+        checkUserLocation()
 
         if (followGPS) {
             Toast.makeText(this, "Ищу-ищу.. вроде нашел", Toast.LENGTH_SHORT).show()
@@ -921,12 +836,15 @@ class MainActivity : AppCompatActivity(), CameraListener {
      * линию на каждое обновление координат: иначе карта забивается объектами,
      * а геометрия многократно дублируется.
      */
-    private fun addTraceLineToRoute() {
-        if (routePoints.size < 2) return
-
+    private fun trimTracePoints() {
         while (routePoints.size > MAX_TRACE_POINTS) {
             routePoints.removeAt(0)
         }
+    }
+
+    private fun addTraceLineToRoute() {
+        if (routePoints.size < 2) return
+        trimTracePoints()
 
         val points = routePoints.toList()
         val polyline = routePolyline ?: binding.mapview.map.mapObjects

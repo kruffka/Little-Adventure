@@ -1,4 +1,4 @@
-package com.example.little_adventure
+package com.example.little_adventure.util
 
 import kotlin.math.*
 

@@ -1,4 +1,4 @@
-package com.example.little_adventure
+package com.example.little_adventure.model
 
 /** Ачивка: описание и признак «секретная» (до получения текст скрыт). */
 data class Achievement(

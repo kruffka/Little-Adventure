@@ -1,5 +1,7 @@
 package com.example.little_adventure
 
+import com.example.little_adventure.util.GeoMath
+
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

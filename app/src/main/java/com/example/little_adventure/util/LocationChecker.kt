@@ -1,4 +1,6 @@
-package com.example.little_adventure
+package com.example.little_adventure.util
+
+import com.example.little_adventure.model.MarkerData
 
 import com.yandex.mapkit.location.Location
 

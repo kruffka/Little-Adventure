@@ -1,4 +1,4 @@
-package com.example.little_adventure
+package com.example.little_adventure.model
 
 import androidx.annotation.DrawableRes
 import com.yandex.mapkit.geometry.Point

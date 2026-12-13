@@ -1,8 +1,10 @@
-package com.example.little_adventure
+package com.example.little_adventure.data
 
 import android.content.Context
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.example.little_adventure.model.AchievementProgress
+import com.example.little_adventure.model.Distance
 import com.yandex.mapkit.geometry.Point
 
 /**
@@ -25,7 +27,7 @@ class ProgressStorage(context: Context) {
     fun loadAchievements(): List<AchievementProgress> {
         val json = prefs.getString(KEY_ACHIEVEMENTS, null) ?: return emptyAchievements()
         val type = object : TypeToken<List<AchievementProgress>>() {}.type
-        val saved: List<AchievementProgress>? = gson.fromJson(json, type)
+        val saved = runCatching { gson.fromJson<List<AchievementProgress>>(json, type) }.getOrNull()
         return if (saved != null && saved.size == achievementsCount) saved else emptyAchievements()
     }
 
@@ -36,7 +38,7 @@ class ProgressStorage(context: Context) {
     fun loadTracePoints(): MutableList<Point> {
         val json = prefs.getString(KEY_TRACE, null) ?: return mutableListOf()
         val type = object : TypeToken<MutableList<Point>>() {}.type
-        return gson.fromJson(json, type) ?: mutableListOf()
+        return runCatching { gson.fromJson<MutableList<Point>>(json, type) }.getOrNull() ?: mutableListOf()
     }
 
     fun saveDistance(distance: Distance) {
@@ -46,7 +48,7 @@ class ProgressStorage(context: Context) {
     fun loadDistance(): Distance {
         val json = prefs.getString(KEY_DISTANCE, null) ?: return Distance(0, 0)
         val type = object : TypeToken<Distance>() {}.type
-        return gson.fromJson(json, type) ?: Distance(0, 0)
+        return runCatching { gson.fromJson<Distance>(json, type) }.getOrNull() ?: Distance(0, 0)
     }
 
     private fun emptyAchievements(): List<AchievementProgress> =

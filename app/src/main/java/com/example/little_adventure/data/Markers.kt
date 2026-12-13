@@ -1,4 +1,7 @@
-package com.example.little_adventure
+package com.example.little_adventure.data
+
+import com.example.little_adventure.R
+import com.example.little_adventure.model.MarkerData
 
 import com.yandex.mapkit.geometry.Point
 
