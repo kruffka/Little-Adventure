@@ -23,7 +23,7 @@ object AchievementsData {
         ),
         Achievement(
             id = 2,
-            title = "Дракоша в галошх",
+            title = "Дракоша в галошах",
             description = "Проникнуть за забор",
             isSecret = false,
         ),

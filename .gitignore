@@ -35,3 +35,5 @@ app/release/
 .android-home/
 .android-sdk/
 .kotlin/
+.deliver/
+/little_adventure_updated.zip
