@@ -815,7 +815,6 @@ class MainActivity : AppCompatActivity(), CameraListener {
         binding.achievementsButton.setOnClickListener {
             showAchievementsDialog(this, AchievementsData.list)
             vibratePhone()
-            showConfetti(this@MainActivity)
         }
         binding.achievementsButton.setOnLongClickListener {
             dialogResetSomething("Сброс достижений",
@@ -848,9 +847,11 @@ class MainActivity : AppCompatActivity(), CameraListener {
     }
 
     override fun onStop() {
+        if (::progressStorage.isInitialized) {
+            progressStorage.saveDistance(userDistance)
+            progressStorage.saveTracePoints(routePoints)
+        }
         binding.mapview.onStop()
-        progressStorage.saveDistance(userDistance)
-        progressStorage.saveTracePoints(routePoints)
         MapKitFactory.getInstance().onStop()
 
         super.onStop()
