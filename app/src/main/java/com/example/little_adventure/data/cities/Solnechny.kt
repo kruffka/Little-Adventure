@@ -6,14 +6,14 @@ import com.example.little_adventure.model.PlaceCategory
 import com.yandex.mapkit.geometry.Point
 
 /**
- * Солнечный: 6 точек. id идут подряд с 0 и совпадают с индексом в списке —
+ * Солнечный: 14 точек. id идут подряд с 0 и совпадают с индексом в списке —
  * по ним хранится прогресс. Новые точки добавляем в конец.
  */
 internal val SolnechnyCity = City(
     id = "solnechny",
     name = "Солнечный",
     subtitle = "Посёлок рядом с Сургутом",
-    center = Point(61.280700, 73.185200),
+    center = Point(61.279000, 73.185500),
     initialZoom = 14f,
     places = listOf(
         Place(
@@ -75,6 +75,86 @@ internal val SolnechnyCity = City(
             position = Point(61.281802, 73.177442),
             markerLabel = "КСК",
             markerHint = "Космонавтов 17",
+        ),
+        Place(
+            id = 6,
+            title = "Культура с иголочки",
+            description = "Найти новое здание КДЦ, открытое 28 декабря 2025 года, где поют, танцуют и рисуют эбру",
+            isSecret = false,
+            category = PlaceCategory.CULTURE,
+            position = Point(61.280103, 73.181448),
+            markerLabel = "КДЦ",
+            markerHint = "Сцена ждёт",
+        ),
+        Place(
+            id = 7,
+            title = "Тише, здесь память",
+            description = "Найти памятник, установленный в 2015 году, и задержаться у Вечного огня",
+            isSecret = false,
+            category = PlaceCategory.MONUMENT,
+            position = Point(61.282344, 73.187129),
+            markerLabel = "Памятник",
+            markerHint = "Помним",
+        ),
+        Place(
+            id = 8,
+            title = "Лёд под крышей",
+            description = "Найти крытый хоккейный корт и представить, как здесь звенит шайба",
+            isSecret = false,
+            category = PlaceCategory.FUN,
+            position = Point(61.278722, 73.183682),
+            markerLabel = "Корт",
+            markerHint = "Шайбу!",
+        ),
+        Place(
+            id = 9,
+            title = "Круг почёта",
+            description = "Найти стадион у нового корпуса школы и обежать его хотя бы раз",
+            isSecret = false,
+            category = PlaceCategory.FUN,
+            position = Point(61.274054, 73.192896),
+            markerLabel = "Стадион",
+            markerHint = "Ещё круг",
+        ),
+        Place(
+            id = 10,
+            title = "Память в новом корпусе",
+            description = "Найти новый корпус школы на Кедровой, 7, где открыт Зал Боевой Славы; посещение — по предварительной записи и паспорту",
+            isSecret = false,
+            category = PlaceCategory.CULTURE,
+            position = Point(61.272951, 73.193500),
+            markerLabel = "Зал Славы",
+            markerHint = "По записи",
+        ),
+        Place(
+            id = 11,
+            title = "Олли на асфальте",
+            description = "Найти скейт-площадку рядом с кортом — доска не обязательна, важен настрой",
+            isSecret = false,
+            category = PlaceCategory.FUN,
+            position = Point(61.279327, 73.183219),
+            markerLabel = "Скейт",
+            markerHint = "Олли!",
+        ),
+        Place(
+            id = 12,
+            title = "Подтянуться за солнце",
+            description = "Найти площадку с турниками и сделать хотя бы одно чистое подтягивание",
+            isSecret = false,
+            category = PlaceCategory.FUN,
+            position = Point(61.279148, 73.185924),
+            markerLabel = "Воркаут",
+            markerHint = "Турник",
+        ),
+        Place(
+            id = 13,
+            title = "Звонок на перемену",
+            description = "Дойти до основного корпуса школы №1 и загадать, что звонок не прозвенит ещё пять минут",
+            isSecret = false,
+            category = PlaceCategory.CITY,
+            position = Point(61.283241, 73.179193),
+            markerLabel = "Школа №1",
+            markerHint = "Перемена",
         ),
     )
 )
