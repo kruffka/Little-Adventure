@@ -6,7 +6,7 @@ import com.example.little_adventure.model.PlaceCategory
 import com.yandex.mapkit.geometry.Point
 
 /**
- * Сургут: 16 точек. id идут подряд с 0 и совпадают с индексом в списке —
+ * Сургут: 15 точек. id идут подряд с 0 и совпадают с индексом в списке —
  * по ним хранится прогресс. Новые точки добавляем в конец.
  */
 internal val SurgutCity = City(
@@ -137,16 +137,6 @@ internal val SurgutCity = City(
         ),
         Place(
             id = 12,
-            title = "По ту сторону Оби",
-            description = "Добраться до моста через Обь и найти, где она самая широкая",
-            isSecret = false,
-            category = PlaceCategory.CITY,
-            position = Point(61.223565, 73.159309),
-            markerLabel = "Югорский мост",
-            markerHint = "15 км",
-        ),
-        Place(
-            id = 13,
             title = "Гранит науки, сибирская версия",
             description = "Дойти до главного корпуса СурГУ на проспекте Ленина",
             isSecret = false,
@@ -156,7 +146,7 @@ internal val SurgutCity = City(
             markerHint = "Сессия",
         ),
         Place(
-            id = 14,
+            id = 13,
             title = "Купола над Мелик-Карамова",
             description = "Найти собор Спаса Преображения",
             isSecret = false,
@@ -166,7 +156,7 @@ internal val SurgutCity = City(
             markerHint = "Купола",
         ),
         Place(
-            id = 15,
+            id = 14,
             title = "Город с высоты",
             description = "Найти колесо обозрения на Набережном проспекте",
             isSecret = false,
