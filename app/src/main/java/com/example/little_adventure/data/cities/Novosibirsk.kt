@@ -6,7 +6,7 @@ import com.example.little_adventure.model.PlaceCategory
 import com.yandex.mapkit.geometry.Point
 
 /**
- * Новосибирск: 58 точек в Октябрьском районе, центре и окрестностях.
+ * Новосибирск: 74 точки: Октябрьский район, центр, левый берег, аэропорт Толмачёво.
  *
  * id идут подряд с 0 и совпадают с индексом в списке — по ним хранится прогресс.
  * Новые точки добавляем в конец. Чтобы добавить другой город, скопируй этот файл,
@@ -748,6 +748,16 @@ internal val NovosibirskCity = City(
             position = Point(54.970781, 83.094262),
             markerLabel = "Парк Первомайский",
             markerHint = "Вихрь",
+        ),
+        Place(
+            id = 73,
+            title = "Чемодан, вокзал, Толмачёво",
+            description = "Дойти до терминала аэропорта Толмачёво и проводить самолёт взглядом",
+            isSecret = false,
+            category = PlaceCategory.CITY,
+            position = Point(55.009697, 82.667357),
+            markerLabel = "Толмачёво",
+            markerHint = "OVB",
         ),
     )
 )

@@ -6,15 +6,15 @@ import com.example.little_adventure.model.PlaceCategory
 import com.yandex.mapkit.geometry.Point
 
 /**
- * Сургут: 44 точки (включая посёлок Солнечный). id идут подряд с 0 и совпадают с индексом в списке —
+ * Сургут: 45 точек (включая посёлок Солнечный). id идут подряд с 0 и совпадают с индексом в списке —
  * по ним хранится прогресс. Новые точки добавляем в конец.
  */
 internal val SurgutCity = City(
     id = "surgut",
     name = "Сургут",
     subtitle = "Центр, набережная и посёлок Солнечный",
-    center = Point(61.260000, 73.395000),
-    initialZoom = 12f,
+    center = Point(61.275000, 73.395000),
+    initialZoom = 11.5f,
     places = listOf(
         Place(
             id = 0,
@@ -470,5 +470,15 @@ internal val SurgutCity = City(
             markerHint = "Перемена",
         ),
 
+        Place(
+            id = 44,
+            title = "Сургут, взлёт разрешён",
+            description = "Найти терминал аэропорта Сургут на Аэрофлотской и сверить расписание",
+            isSecret = false,
+            category = PlaceCategory.CITY,
+            position = Point(61.340325, 73.407477),
+            markerLabel = "Аэропорт",
+            markerHint = "SGC",
+        ),
     )
 )

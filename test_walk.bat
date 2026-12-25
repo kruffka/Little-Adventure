@@ -299,4 +299,8 @@ rem 72. Вихрь на Маяковского
 adb emu geo fix 83.094262 54.970781
 timeout /t 5 /nobreak >nul
 
+rem 73. Чемодан, вокзал, Толмачёво
+adb emu geo fix 82.667357 55.009697
+timeout /t 5 /nobreak >nul
+
 echo Маршрут пройден.
