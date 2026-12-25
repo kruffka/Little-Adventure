@@ -1,10 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
+    <!-- Брендовая палитра -->
+    <color name="brand_ink">#0B1220</color>
+    <color name="brand_navy">#0F172A</color>
+    <color name="brand_surface_dark">#1E293B</color>
+    <color name="brand_teal">#14B8A6</color>
+    <color name="brand_teal_dark">#0F766E</color>
+    <color name="brand_amber">#F59E0B</color>
+    <color name="brand_coral">#FB7185</color>
+    <color name="brand_sky">#38BDF8</color>
+    <color name="brand_violet">#A78BFA</color>
+    <color name="brand_green">#22C55E</color>
+    <color name="brand_muted">#94A3B8</color>
+    <color name="brand_white">#FFFFFF</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+
+    <!-- Тёмные плашки поверх карты (не зависят от темы) -->
+    <color name="scrim_dark">#CC0F172A</color>
+    <color name="scrim_soft">#990F172A</color>
+    <color name="overlay_stroke">#33FFFFFF</color>
+    <color name="overlay_text">#FFFFFFFF</color>
+    <color name="overlay_text_muted">#B3FFFFFF</color>
+
+    <!-- Тема приложения (светлая), в values-night переопределяется -->
+    <color name="app_surface">#FFFFFFFF</color>
+    <color name="app_surface_variant">#F1F5F9</color>
+    <color name="app_on_surface">#0F172A</color>
+    <color name="app_on_surface_variant">#475569</color>
+    <color name="app_outline">#E2E8F0</color>
+    <color name="app_background">#F8FAFC</color>
+    <color name="app_primary_container">#CCFBF1</color>
+    <color name="app_on_primary_container">#134E4A</color>
+
+    <!-- Категории точек -->
+    <color name="cat_art">#FB7185</color>
+    <color name="cat_monument">#F59E0B</color>
+    <color name="cat_fun">#38BDF8</color>
+    <color name="cat_culture">#A78BFA</color>
+    <color name="cat_city">#14B8A6</color>
+
 </resources>

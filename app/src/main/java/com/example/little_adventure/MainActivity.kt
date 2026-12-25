@@ -1,43 +1,45 @@
 package com.example.little_adventure
+
 import android.Manifest
-import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
+import android.content.res.ColorStateList
 import android.graphics.Color
-import android.os.Build
+import android.graphics.PointF
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.text.method.ScrollingMovementMethod
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
-import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.LocationServices
-import com.example.little_adventure.data.AchievementsData
-import com.example.little_adventure.data.MarkersData
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
+import com.example.little_adventure.data.AppPreferences
 import com.example.little_adventure.data.ProgressStorage
 import com.example.little_adventure.databinding.ActivityMainBinding
 import com.example.little_adventure.model.AchievementProgress
+import com.example.little_adventure.model.City
 import com.example.little_adventure.model.Distance
-import com.example.little_adventure.model.MarkerData
-import com.example.little_adventure.ui.showAchievementDetails
-import com.example.little_adventure.ui.showAchievementsDialog
-import com.example.little_adventure.ui.showCustomConfirmationDialog
-import com.example.little_adventure.ui.showResetDialog
+import com.example.little_adventure.model.Place
+import com.example.little_adventure.ui.PlaceUi
+import com.example.little_adventure.ui.showAchievementCelebration
+import com.example.little_adventure.ui.showAchievementsSheet
+import com.example.little_adventure.ui.showPointSheet
+import com.example.little_adventure.ui.showSettingsSheet
 import com.example.little_adventure.util.GeoMath
 import com.example.little_adventure.util.LocationChecker
+import com.example.little_adventure.util.MarkerRenderer
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
+import com.google.android.material.snackbar.Snackbar
 import com.yandex.mapkit.Animation
 import com.yandex.mapkit.GeoObject
 import com.yandex.mapkit.MapKitFactory
@@ -50,16 +52,21 @@ import com.yandex.mapkit.location.LocationListener
 import com.yandex.mapkit.location.LocationManager
 import com.yandex.mapkit.location.LocationStatus
 import com.yandex.mapkit.map.CameraListener
+import com.yandex.mapkit.map.Cluster
+import com.yandex.mapkit.map.ClusterListener
+import com.yandex.mapkit.map.ClusterTapListener
+import com.yandex.mapkit.map.ClusterizedPlacemarkCollection
 import com.yandex.mapkit.map.CameraPosition
 import com.yandex.mapkit.map.CameraUpdateReason
 import com.yandex.mapkit.map.GeoObjectSelectionMetadata
+import com.yandex.mapkit.map.IconStyle
 import com.yandex.mapkit.map.InputListener
 import com.yandex.mapkit.map.Map
 import com.yandex.mapkit.map.MapObject
-import com.yandex.mapkit.map.MapObjectCollection
 import com.yandex.mapkit.map.MapObjectTapListener
 import com.yandex.mapkit.map.PlacemarkMapObject
 import com.yandex.mapkit.map.PolylineMapObject
+import com.yandex.mapkit.map.TextStyle
 import com.yandex.mapkit.search.Address
 import com.yandex.mapkit.search.Response
 import com.yandex.mapkit.search.SearchFactory
@@ -71,153 +78,336 @@ import com.yandex.mapkit.search.ToponymObjectMetadata
 import com.yandex.mapkit.user_location.UserLocationLayer
 import com.yandex.runtime.Error
 import com.yandex.runtime.image.ImageProvider
-import kotlin.math.*
 import kotlin.random.Random
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
 import nl.dionsegijn.konfetti.KonfettiView
 import nl.dionsegijn.konfetti.models.Shape
 import nl.dionsegijn.konfetti.models.Size
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
+/**
+ * Главный экран: карта города, метки, геолокация, след и ачивки.
+ *
+ * Точки города живут в [City.places] — это одновременно и метки, и ачивки.
+ * Прогресс выбранного города хранит [ProgressStorage].
+ */
 class MainActivity : AppCompatActivity(), CameraListener {
-
-
-    private lateinit var locationManager: LocationManager
-
-    // Стартовая камера — первая точка маршрута.
-    private val startLocation = MarkersData.list.first().position
-
-
-    // Создаем список ачивок
-    var userAchievements = List(AchievementsData.list.size) { index ->
-        AchievementProgress(
-            isUnlocked = false,
-            unlockDate = null
-        )
-    }
-
-    var userDistance = Distance(0, 0)
-
-    val markers = MarkersData.list
-
-    private val locationChecker = LocationChecker(markers)
-
-    /** Линия следа на карте: одна на весь маршрут. */
-    private var routePolyline: PolylineMapObject? = null
 
     companion object {
         private const val TAG = "LittleAdventure"
-
-        /** Сколько точек следа храним: старые отбрасываем, чтобы не росла память. */
         private const val MAX_TRACE_POINTS = 50_000
-
-        /** Код для сброса прогресса (защита от случайного долгого нажатия). */
-        private const val RESET_CODE = "12345"
-
-        /** Минимальное расстояние между точками следа, метры. */
         private const val MIN_TRACE_DISTANCE_METERS = 10.0
-
-        /** Задержка между частями многострочного тоста, миллисекунды. */
-        private const val TOAST_PART_DELAY_MS = 1000L
-
-        private val UNLOCK_DATE_FORMAT: DateTimeFormatter =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-
+        private const val LABEL_ZOOM = 15.5f
+        private const val CLUSTER_RADIUS = 70.0
+        private const val CLUSTER_MIN_ZOOM = 16
         private const val TRACE_WIDTH = 5f
         private const val TRACE_OUTLINE_WIDTH = 1f
-        private val TRACE_COLOR = 0xFF0066FF.toInt()
+        private const val LOCATION_PERMISSION_REQUEST_CODE = 1001
+        private val UNLOCK_DATE_FORMAT: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     }
 
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var appPreferences: AppPreferences
+    private lateinit var city: City
     private lateinit var progressStorage: ProgressStorage
-    private fun loadUserAchievements() {
-        userAchievements = progressStorage.loadAchievements()
-        Log.d(TAG, "Загружено ачивок: ${userAchievements.count { it.isUnlocked }} из ${userAchievements.size}")
-    }
+    private lateinit var locationChecker: LocationChecker
+    private lateinit var locationManager: LocationManager
+    private lateinit var userLocationLayer: UserLocationLayer
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private lateinit var searchManager: SearchManager
+    private lateinit var searchSession: Session
+    private lateinit var placemarkCollection: ClusterizedPlacemarkCollection
 
-    private fun loadUserTracePoints() {
-        routePoints = progressStorage.loadTracePoints()
-        Log.d(TAG, "Загружено точек следа: ${routePoints.size}")
-        addTraceLineToRoute()
-    }
+    private var userAchievements: List<AchievementProgress> = emptyList()
+    private var userDistance = Distance(0, 0)
+    private var activeDialog: Dialog? = null
+    private var nearbySnackbar: Snackbar? = null
+    private val placemarks = mutableListOf<PlacemarkMapObject>()
+    private var routePolyline: PolylineMapObject? = null
+    private var routePoints = mutableListOf<Point>()
+    private var traceModeEnabled = false
+    private var followGPS = false
+    private var showCoords = false
+    private var zoomValue = 13.0f
+    private var labelsVisible = false
+    private var lastLocation: Point? = null
+    private var lastAccuracy = 0.0
+    private var lastSpeedKph = 0
+    private var prevLocation: Point? = null
+    private var lastCallTime = 0L
 
-    private fun loadUserDistance() {
-        userDistance = progressStorage.loadDistance()
-        Log.d(TAG, "Пройдено ${userDistance.distanceMeters} м за ${formatTime(userDistance.distanceTimeSec)}")
-    }
+    private val places: List<Place> get() = city.places
+    private val map: Map get() = binding.mapview.mapWindow.map
+    private val markerIconStyle = IconStyle().setAnchor(PointF(0.5f, 0.96f))
+    private val markerTextStyle: TextStyle = TextStyle()
+        .setSize(12f)
+        .setColor(0xFF0F172A.toInt())
+        .setOutlineColor(0xFFFFFFFF.toInt())
+        .setPlacement(TextStyle.Placement.TOP)
+        .setOffset(4f)
+        .setOffsetFromIcon(true)
+        .setTextOptional(true)
 
-    private fun saveUserAchievements() {
-        progressStorage.saveAchievements(userAchievements)
-    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
 
-    private fun resetAllAchievements() {
-        userAchievements = List(AchievementsData.list.size) { AchievementProgress() }
-
-        placemarks.forEachIndexed { index, placemark ->
-            placemark.setIcon(
-                ImageProvider.fromBitmap(
-                    createBitmapFromVector(markerIconFor(index, zoomValue >= ZOOM_BOUNDARY))
-                )
-            )
+        val apiKey = BuildConfig.YANDEX_MAPS_API_KEY
+        if (apiKey.isBlank()) {
+            Log.e(TAG, "YANDEX_MAPS_API_KEY не задан — добавьте его в local.properties")
+            Toast.makeText(this, R.string.map_key_missing, Toast.LENGTH_LONG).show()
+            finish()
+            return
         }
 
-        saveUserAchievements()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        MapKitFactory.setApiKey(apiKey)
+        MapKitFactory.initialize(this)
 
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        WindowCompat.getInsetsController(window, binding.root).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+
+        appPreferences = AppPreferences(this)
+        city = appPreferences.currentCity()
+        progressStorage = ProgressStorage(this, city)
+        locationChecker = LocationChecker(places)
+        userAchievements = List(places.size) { AchievementProgress() }
+
+        loadUserAchievements()
+        loadUserTracePoints()
+        loadUserDistance()
+
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
+        userLocationLayer = MapKitFactory.getInstance().createUserLocationLayer(binding.mapview.mapWindow)
+        userLocationLayer.isVisible = true
+        locationManager = MapKitFactory.getInstance().createLocationManager()
+
+        applyInsets()
+        setupUi()
+        setupMap()
+        updateStats()
+        updateGpsButton()
+        checkLocationPermission()
     }
 
-    private fun resetAllTracePoints() {
-        routePolyline?.let { binding.mapview.map.mapObjects.remove(it) }
-        routePolyline = null
+    // ---------------------------------------------------------------- UI
 
-        routePoints = mutableListOf()
-        progressStorage.saveTracePoints(routePoints)
-    }
-
-    private fun resetAllDistance() {
-        userDistance = Distance(0, 0)
-        progressStorage.saveDistance(userDistance)
-    }
-
-    private fun showConfetti(context: Context) {
-        // Затем запускаем конфетти
-        val activity = context as? Activity
-        val rootView = activity?.window?.decorView?.findViewById<ViewGroup>(android.R.id.content)
-
-        rootView?.let {
-            val konfettiView = KonfettiView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
+    private fun applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.topBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = bars.top
+                leftMargin = bars.left
+                rightMargin = bars.right
             }
-
-            it.addView(konfettiView)
-
-            konfettiView.build()
-                .addColors(Color.YELLOW, Color.RED, Color.BLUE, Color.GREEN, Color.MAGENTA)
-                .setDirection(0.0, 359.0)
-                .setSpeed(1f, 5f)
-                .setFadeOutEnabled(true)
-                .setTimeToLive(2000L)
-                .addShapes(Shape.Circle, Shape.Square)
-                .addSizes(Size(8), Size(12), Size(16))
-                .setPosition(
-                    Random.nextInt(-100, konfettiView.width + 100).toFloat(),
-                    Random.nextInt(-100, konfettiView.height + 100).toFloat()
-                )
-                .burst(100)
-
-            // Удаляем View после анимации
-            konfettiView.postDelayed({
-                it.removeView(konfettiView)
-            }, 2500)
+            binding.bottomBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = bars.bottom
+                leftMargin = bars.left
+                rightMargin = bars.right
+            }
+            insets
         }
     }
 
-    private fun showToastWithConfetti(context: Context, message: String) {
-        // Сначала показываем Toast
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    private fun setupUi() {
+        binding.cityName.text = city.name
+        binding.cityChip.setOnClickListener { openSettings() }
+        binding.settingsButton.setOnClickListener { openSettings() }
+        binding.gpsButton.setOnClickListener { performGpsAction() }
+        binding.traceButton.setOnClickListener { switchTraceMode() }
+        binding.coordsButton.setOnClickListener { toggleCoordinates() }
+        binding.achievementsButton.setOnClickListener { openAchievements() }
+    }
 
-        showConfetti(context)
+    private fun openAchievements() {
+        nearbySnackbar?.dismiss()
+        activeDialog?.dismiss()
+        activeDialog = showAchievementsSheet(this, city, userAchievements) { place ->
+            openPointSheet(place)
+        }
+    }
+
+    private fun openSettings() {
+        nearbySnackbar?.dismiss()
+        activeDialog?.dismiss()
+        activeDialog = showSettingsSheet(
+            context = this,
+            city = city,
+            onCitySelected = { newCityId ->
+                appPreferences.cityId = newCityId
+                val newCity = appPreferences.currentCity()
+                Toast.makeText(
+                    this,
+                    getString(R.string.city_selected_toast, newCity.name),
+                    Toast.LENGTH_SHORT
+                ).show()
+                activeDialog?.dismiss()
+                recreate()
+            },
+            onResetAchievements = {
+                resetAllAchievements()
+                Toast.makeText(this, R.string.reset_done_achievements, Toast.LENGTH_SHORT).show()
+            },
+            onResetJourney = {
+                resetAllTracePoints()
+                resetAllDistance()
+                Toast.makeText(this, R.string.reset_done_journey, Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    private fun openPointSheet(place: Place) {
+        nearbySnackbar?.dismiss()
+        activeDialog?.dismiss()
+        val distance = lastLocation?.let {
+            GeoMath.distanceMeters(it.latitude, it.longitude, place.position.latitude, place.position.longitude)
+        }
+        activeDialog = showPointSheet(
+            context = this,
+            place = place,
+            progress = userAchievements.getOrNull(place.id),
+            distanceMeters = distance
+        ) { unlockPlace(place) }
+    }
+
+    // -------------------------------------------------------------- карта
+
+    private fun setupMap() {
+        placemarkCollection = map.mapObjects.addClusterizedPlacemarkCollection(clusterListener)
+        places.forEach { place ->
+            val placemark = placemarkCollection.addPlacemark(
+                place.position,
+                markerIcon(place),
+                markerIconStyle
+            ).apply {
+                setText("", markerTextStyle)
+                setUserData(place)
+                addTapListener(mapObjectTapListener)
+            }
+            placemarks.add(placemark)
+        }
+        placemarkCollection.clusterPlacemarks(CLUSTER_RADIUS, CLUSTER_MIN_ZOOM)
+        map.addCameraListener(this)
+        map.addTapListener(tapListener)
+        searchManager = SearchFactory.getInstance().createSearchManager(SearchManagerType.ONLINE)
+        map.addInputListener(inputListener)
+        map.isFastTapEnabled = true
+        moveToStartLocation()
+    }
+
+    private val clusterListener = ClusterListener { cluster ->
+        cluster.appearance.apply {
+            setIcon(
+                ImageProvider.fromBitmap(MarkerRenderer.cluster(this@MainActivity, cluster.size)),
+                IconStyle().setAnchor(PointF(0.5f, 0.5f))
+            )
+            setText("")
+        }
+        cluster.addClusterTapListener(object : ClusterTapListener {
+            override fun onClusterTap(cluster: Cluster): Boolean {
+                val target = cluster.appearance.geometry as? Point ?: return false
+                val camera = map.cameraPosition
+                map.move(
+                    CameraPosition(
+                        target,
+                        minOf(camera.zoom + 2.0f, 18.0f),
+                        camera.azimuth,
+                        camera.tilt
+                    ),
+                    Animation(Animation.Type.SMOOTH, 0.4f),
+                    null
+                )
+                return true
+            }
+        })
+    }
+
+    private fun markerIcon(place: Place): ImageProvider {
+        val unlocked = userAchievements.getOrNull(place.id)?.isUnlocked == true
+        val bitmap = MarkerRenderer.render(
+            context = this,
+            category = place.category,
+            visited = unlocked,
+            near = place.inside,
+            sizeDp = 40
+        )
+        return ImageProvider.fromBitmap(bitmap)
+    }
+
+    private fun refreshPlacemark(index: Int) {
+        val place = places.getOrNull(index) ?: return
+        placemarks.getOrNull(index)?.setIcon(markerIcon(place), markerIconStyle)
+    }
+
+    private fun updateMarkerLabels(show: Boolean) {
+        if (labelsVisible == show) return
+        labelsVisible = show
+        placemarks.forEachIndexed { index, placemark ->
+            placemark.setText(if (show) places.getOrNull(index)?.markerLabel ?: "" else "", markerTextStyle)
+        }
+    }
+
+    private fun moveCameraToLocation(pos: Point) {
+        map.move(
+            CameraPosition(pos, 16.5f, 0.0f, 0.0f),
+            Animation(Animation.Type.SMOOTH, 1.0f),
+            null
+        )
+    }
+
+    private fun moveToStartLocation() {
+        map.move(
+            CameraPosition(city.center, zoomValue, 0.0f, 0.0f),
+            Animation(Animation.Type.SMOOTH, 1.5f),
+            null
+        )
+    }
+
+    override fun onCameraPositionChanged(
+        map: Map,
+        cameraPosition: CameraPosition,
+        cameraUpdateReason: CameraUpdateReason,
+        finished: Boolean
+    ) {
+        if (!finished) return
+        if (cameraUpdateReason == CameraUpdateReason.GESTURES) {
+            followGPS = false
+            updateGpsButton()
+        }
+        updateMarkerLabels(cameraPosition.zoom >= LABEL_ZOOM)
+        zoomValue = cameraPosition.zoom
+    }
+
+    private val mapObjectTapListener = object : MapObjectTapListener {
+        override fun onMapObjectTap(mapObject: MapObject, point: Point): Boolean {
+            val place = mapObject.userData as? Place ?: return false
+            openPointSheet(place)
+            return true
+        }
+    }
+
+    // ----------------------------------------------------------- ачивки
+
+    private fun unlockPlace(place: Place) {
+        val state = userAchievements.getOrNull(place.id) ?: return
+        if (state.isUnlocked) return
+
+        unlockAchievement(place.id)
+        saveUserAchievements()
+        refreshPlacemark(place.id)
+        updateStats()
+        vibratePhone(300)
+        showConfetti()
+
+        activeDialog?.dismiss()
+        activeDialog = showAchievementCelebration(this, place, state.unlockDate)
     }
 
     private fun unlockAchievement(idx: Int) {
@@ -225,6 +415,63 @@ class MainActivity : AppCompatActivity(), CameraListener {
         progress.isUnlocked = true
         progress.unlockDate = LocalDateTime.now().format(UNLOCK_DATE_FORMAT)
     }
+
+    private fun saveUserAchievements() {
+        progressStorage.saveAchievements(userAchievements)
+    }
+
+    private fun loadUserAchievements() {
+        userAchievements = progressStorage.loadAchievements()
+        Log.d(TAG, "Загружено ачивок: ${userAchievements.count { it.isUnlocked }} из ${userAchievements.size}")
+    }
+
+    private fun resetAllAchievements() {
+        userAchievements = List(places.size) { AchievementProgress() }
+        places.indices.forEach { refreshPlacemark(it) }
+        saveUserAchievements()
+        updateStats()
+    }
+
+    private fun updateStats() {
+        binding.statsTime.text = formatTime(userDistance.distanceTimeSec)
+        binding.statsDistance.text =
+            PlaceUi.formatDistance(this, userDistance.distanceMeters.toDouble())
+        val unlocked = userAchievements.count { it.isUnlocked }
+        binding.achievementsButton.text =
+            getString(R.string.achievements_button_with_count, unlocked, places.size)
+    }
+
+    // -------------------------------------------------------- геолокация
+
+    private fun updateGpsButton() {
+        binding.gpsButton.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (followGPS) R.color.brand_amber else R.color.brand_teal)
+        )
+    }
+
+    private fun performGpsAction() {
+        followGPS = !followGPS
+        updateGpsButton()
+        checkUserLocation()
+        Toast.makeText(
+            this,
+            if (followGPS) R.string.follow_on else R.string.follow_off,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private val locationListener = object : LocationListener {
+        override fun onLocationUpdated(location: Location) {
+            updateUserLocationOnMap(location)
+        }
+
+        override fun onLocationStatusUpdated(status: LocationStatus) {
+            if (status == LocationStatus.NOT_AVAILABLE) {
+                Toast.makeText(this@MainActivity, R.string.location_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun startLocationUpdates() {
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -248,90 +495,125 @@ class MainActivity : AppCompatActivity(), CameraListener {
             FilteringMode.OFF,
             locationListener
         )
-
-        // Получаем последнее известное местоположение
         locationManager.requestSingleUpdate(locationListener)
     }
-    // Настройки местоположения
-    val locationListener = object : LocationListener {
-        override fun onLocationUpdated(location: Location) {
-            updateUserLocationOnMap(location)
-        }
 
-        override fun onLocationStatusUpdated(status: LocationStatus) {
-            when (status) {
-                LocationStatus.NOT_AVAILABLE -> {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Местоположение недоступно",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                LocationStatus.AVAILABLE -> {
-                    // Местоположение доступно
-                }
-                else -> {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Статус местоположения: $status",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+    private fun stopLocationUpdates() {
+        locationManager.unsubscribe(locationListener)
+    }
+
+    private fun checkLocationPermission() {
+        when {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED -> startLocationUpdates()
+
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) -> {
+                Toast.makeText(this, R.string.location_permission_needed, Toast.LENGTH_LONG).show()
+                requestLocationPermission()
             }
+
+            else -> requestLocationPermission()
         }
     }
 
-    private var userPlacemark: PlacemarkMapObject? = null
-    // Функция для создания иконки программно
-    private fun moveCameraToLocation(pos: Point) {
-        val point = pos
-        binding.mapview.map.move(
-            CameraPosition(point, 17.0f, 0.0f, 0.0f),
-            Animation(Animation.Type.SMOOTH, 1.0f),
-            null
+    private fun requestLocationPermission() {
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ),
+            LOCATION_PERMISSION_REQUEST_CODE
         )
     }
-    private fun updateUserLocationOnMap(location: Location) {
-        val point = Point(location.position.latitude, location.position.longitude)
-        val placemark = userPlacemark
-        if (placemark == null) {
-            userPlacemark = binding.mapview.map.mapObjects.addPlacemark(point).apply {
-                setUserData("user_location")
-                isDraggable = false
-                setText("Это я")
-                isVisible = true
-                zIndex = 2.0f // Основная иконка поверх фона
-                opacity = 0.4f
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startLocationUpdates()
+            } else {
+                Toast.makeText(this, R.string.location_permission_denied, Toast.LENGTH_LONG).show()
             }
-        } else {
-            placemark.geometry = point
         }
+    }
+
+    private fun checkUserLocation() {
+        if (ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED &&
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        userLocationLayer.isVisible = true
+        fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+            if (location != null && followGPS) {
+                val userLocation = Point(location.latitude, location.longitude)
+                moveCameraToLocation(userLocation)
+            }
+        }
+    }
+
+    private fun updateUserLocationOnMap(location: Location) {
+        lastLocation = location.position
+        lastAccuracy = location.accuracy ?: 0.0
+        lastSpeedKph = ((location.speed ?: 0.0) * 3.6).roundToInt()
 
         if (followGPS) {
             moveCameraToLocation(location.position)
         }
 
         logTraceToArray(location)
-        logLocationInfo(location)
-
-        // Обновляем, какие метки сейчас в радиусе срабатывания, и перерисовываем
-        // иконки только у тех меток, где состояние реально изменилось.
-        val previousInside = markers.map { it.inside }
-        markers.forEach { it.inside = false }
-        locationChecker.getPointsInRadius(location).forEach { it.inside = true }
-        markers.forEachIndexed { index, marker ->
-            if (previousInside[index] != marker.inside) {
-                placemarks.getOrNull(index)?.setIcon(
-                    ImageProvider.fromBitmap(
-                        createBitmapFromVector(markerIconFor(index, zoomValue >= ZOOM_BOUNDARY))
-                    )
-                )
-            }
-        }
+        updateStats()
+        renderCoords()
+        updateNearby(location)
     }
 
-    private var prevLocation: Point? = null
-    private var lastCallTime: Long = 0
+    private fun updateNearby(location: Location) {
+        val previous = places.map { it.inside }
+        places.forEach { it.inside = false }
+        locationChecker.getPointsInRadius(location).forEach { it.inside = true }
+
+        var newlyNearby: Place? = null
+        places.forEachIndexed { index, place ->
+            if (previous[index] != place.inside) {
+                refreshPlacemark(index)
+                if (place.inside && !previous[index] && newlyNearby == null &&
+                    userAchievements.getOrNull(index)?.isUnlocked != true
+                ) {
+                    newlyNearby = place
+                }
+            }
+        }
+        newlyNearby?.let { showNearbySnackbar(it) }
+    }
+
+    private fun showNearbySnackbar(place: Place) {
+        nearbySnackbar?.dismiss()
+        nearbySnackbar = Snackbar
+            .make(binding.root, getString(R.string.nearby_snackbar, place.title), Snackbar.LENGTH_LONG)
+            .setAnchorView(binding.achievementsButton)
+            .setAction(R.string.nearby_action) { openPointSheet(place) }
+        nearbySnackbar?.show()
+        vibratePhone(100)
+    }
+
+    // ---------------------------------------------------- след и координаты
 
     private fun logTraceToArray(location: Location) {
         val currentPoint = Point(location.position.latitude, location.position.longitude)
@@ -361,263 +643,212 @@ class MainActivity : AppCompatActivity(), CameraListener {
         lastCallTime = now
     }
 
+    private fun loadUserTracePoints() {
+        routePoints = progressStorage.loadTracePoints()
+        trimTracePoints()
+        Log.d(TAG, "Загружено точек следа: ${routePoints.size}")
+        addTraceLineToRoute()
+    }
+
+    private fun trimTracePoints() {
+        while (routePoints.size > MAX_TRACE_POINTS) {
+            routePoints.removeAt(0)
+        }
+    }
+
+    private fun addTraceLineToRoute() {
+        if (routePoints.size < 2) return
+        trimTracePoints()
+        val points = routePoints.toList()
+        val polyline = routePolyline ?: map.mapObjects
+            .addPolyline(Polyline(points))
+            .also { line ->
+                line.strokeWidth = TRACE_WIDTH
+                line.outlineWidth = TRACE_OUTLINE_WIDTH
+                line.outlineColor = Color.WHITE
+                line.setStrokeColor(ContextCompat.getColor(this, R.color.brand_teal))
+                routePolyline = line
+            }
+        polyline.geometry = Polyline(points)
+        polyline.isVisible = traceModeEnabled
+    }
+
+    private fun switchTraceMode() {
+        traceModeEnabled = !traceModeEnabled
+        if (traceModeEnabled) {
+            addTraceLineToRoute()
+        }
+        routePolyline?.isVisible = traceModeEnabled
+        binding.traceButton.isSelected = traceModeEnabled
+        Toast.makeText(
+            this,
+            if (traceModeEnabled) R.string.trace_on else R.string.trace_off,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun resetAllTracePoints() {
+        routePolyline?.let { map.mapObjects.remove(it) }
+        routePolyline = null
+        routePoints = mutableListOf()
+        progressStorage.saveTracePoints(routePoints)
+        renderCoords()
+    }
+
+    private fun toggleCoordinates() {
+        showCoords = !showCoords
+        binding.coordsView.visibility = if (showCoords) View.VISIBLE else View.GONE
+        binding.coordsButton.isSelected = showCoords
+        if (showCoords) renderCoords()
+    }
+
+    private fun renderCoords() {
+        if (!showCoords) return
+        val point = lastLocation
+        if (point == null) {
+            binding.coordsView.text = getString(R.string.waiting_for_location)
+            return
+        }
+        binding.coordsView.text = buildString {
+            append("Время: ${formatTime(userDistance.distanceTimeSec)}")
+            append(" · ")
+            append(PlaceUi.formatDistance(this@MainActivity, userDistance.distanceMeters.toDouble()))
+            append("\nТочек следа: ${routePoints.size}")
+            append(" · точность ${"%.0f".format(Locale.US, lastAccuracy)} м")
+            append("\nКоординаты: ${"%.5f, %.5f".format(Locale.US, point.latitude, point.longitude)}")
+            append("\nСкорость: $lastSpeedKph км/ч")
+        }
+    }
+
     private fun formatTime(seconds: Long): String {
         val hours = seconds / 3600
         val minutes = (seconds % 3600) / 60
         val secs = seconds % 60
-
         return if (hours > 0) {
-            String.format("%d:%02d:%02d", hours, minutes, secs)
+            String.format(Locale.US, "%d:%02d:%02d", hours, minutes, secs)
         } else {
-            String.format("%d:%02d", minutes, secs)
-        }
-    }
-    private fun logLocationInfo(location: Location) {
-        if (showCoords) {
-            val speed = ((location.speed ?: 0.0) * 3.6).toInt() // km/h
-            coordsText.setText("""Время: ${formatTime(userDistance.distanceTimeSec)}; Метров: ${userDistance.distanceMeters}
-Оставлено следов: ${routePoints.size}
-Координаты: ${"%.5f, %.5f; %.2f м".format(location.position.latitude, location.position.longitude, location.accuracy ?: 0.0)}
-Скорость: ${speed} км/ч""".trimIndent())
-        }
-    }
-    private fun stopLocationUpdates() {
-        locationManager.unsubscribe(locationListener)
-    }
-
-
-    private fun checkUserLocation() {
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED &&
-            ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        // Включаем отображение местоположения пользователя
-        userLocationLayer.isVisible = true
-
-        // Получаем последнее известное местоположение
-        fusedLocationClient.lastLocation
-            .addOnSuccessListener { location ->
-                location?.let {
-                    val userLocation = Point(location.latitude, location.longitude)
-
-                    if (followGPS) {
-                        // Перемещаем камеру к местоположению пользователя
-                        binding.mapview.map.move(
-                            CameraPosition(userLocation, 16.0f, 0.0f, 0.0f),
-                            Animation(Animation.Type.SMOOTH, 1f),
-                            null
-                        )
-                    }
-                }
-            }
-    }
-
-    private fun checkLocationPermission() {
-        when {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED -> {
-                startLocationUpdates()
-            }
-
-            ActivityCompat.shouldShowRequestPermissionRationale(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) -> {
-                Toast.makeText(
-                    this,
-                    "Для отслеживания местоположения нужны разрешения",
-                    Toast.LENGTH_LONG
-                ).show()
-
-                requestLocationPermission()
-            }
-
-            else -> {
-                requestLocationPermission()
-            }
+            String.format(Locale.US, "%d:%02d", minutes, secs)
         }
     }
 
-    private fun requestLocationPermission() {
-        ActivityCompat.requestPermissions(
-            this,
-            arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ),
-            LOCATION_PERMISSION_REQUEST_CODE
-        )
+    private fun resetAllDistance() {
+        userDistance = Distance(0, 0)
+        progressStorage.saveDistance(userDistance)
+        updateStats()
+        renderCoords()
     }
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 
-        if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                startLocationUpdates()
-            } else {
-                Toast.makeText(
-                    this,
-                    "Разрешение на местоположение отклонено",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+    // ------------------------------------------------------- прогресс/старт
+
+    private fun loadUserDistance() {
+        userDistance = progressStorage.loadDistance()
+        Log.d(TAG, "Пройдено ${userDistance.distanceMeters} м за ${formatTime(userDistance.distanceTimeSec)}")
+    }
+
+    private fun saveJourney() {
+        progressStorage.saveDistance(userDistance)
+        progressStorage.saveTracePoints(routePoints)
+    }
+
+    // ------------------------------------------------------------ эффекты
+
+    private fun vibratePhone(durationMs: Long = 400) {
+        val vibrator = getSystemService(Vibrator::class.java) ?: return
+        val amplitude = Random.nextInt(1, 255)
+        vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amplitude))
+    }
+
+    private fun showConfetti() {
+        val root = findViewById<ViewGroup>(android.R.id.content) ?: return
+        val konfettiView = KonfettiView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
         }
+        root.addView(konfettiView)
+
+        val metrics = resources.displayMetrics
+        konfettiView.build()
+            .addColors(
+                ContextCompat.getColor(this, R.color.brand_teal),
+                ContextCompat.getColor(this, R.color.brand_amber),
+                ContextCompat.getColor(this, R.color.brand_coral),
+                ContextCompat.getColor(this, R.color.brand_sky),
+                ContextCompat.getColor(this, R.color.brand_violet)
+            )
+            .setDirection(0.0, 359.0)
+            .setSpeed(1f, 4f)
+            .setFadeOutEnabled(true)
+            .setTimeToLive(2200L)
+            .addShapes(Shape.Circle, Shape.Square)
+            .addSizes(Size(6), Size(10), Size(14))
+            .setPosition(metrics.widthPixels / 2f, metrics.heightPixels * 0.32f)
+            .burst(160)
+
+        konfettiView.postDelayed({ root.removeView(konfettiView) }, 2600L)
     }
 
-    private lateinit var userLocationLayer: UserLocationLayer
-    private lateinit var fusedLocationClient: FusedLocationProviderClient
-    private var followGPS: Boolean = false
-    private var showCoords: Boolean = false
-    private lateinit var coordsText: TextView
-
-    // Идентификатор запроса разрешений
-    private val LOCATION_PERMISSION_REQUEST_CODE = 1001
-    private var zoomValue: Float = 12.5f // Для хранения текущего зума
-    // Создаем коллекцию для хранения созданных меток
-    val placemarks = mutableListOf<PlacemarkMapObject>()
-    private lateinit var mapObjectCollection: MapObjectCollection // Коллекция различных объектов на карте
-    private lateinit var binding: ActivityMainBinding
-    private var activeDialog: Dialog? = null
-    private lateinit var searchManager: SearchManager
-    private lateinit var searchSession: Session
-    private val mapObjectTapListener = object : MapObjectTapListener {
-        override fun onMapObjectTap(mapObject: MapObject, point: Point): Boolean {
-            // Тап по пользовательской метке или другому объекту карты — не наша метка.
-            val markerData = mapObject.userData as? MarkerData ?: return false
-            val idx = markerData.idx
-            val isUnlocked = userAchievements.getOrNull(idx)?.isUnlocked == true
-
-            val message = markerData.message + if (isUnlocked) ": \uD83D\uDE0E✅" else ": \uD83D\uDE33❌"
-            Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
-
-            if (markerData.inside && !isUnlocked) {
-                showCustomConfirmationDialog(
-                    context = this@MainActivity,
-                    title = "Вы собираетесь получить ачивку",
-                    message = "Вы готовы?",
-                    onConfirmed = {
-                        unlockAchievement(idx)
-                        saveUserAchievements()
-                        placemarks.getOrNull(idx)?.setIcon(
-                            ImageProvider.fromBitmap(
-                                createBitmapFromVector(markerIconFor(idx, zoomValue >= ZOOM_BOUNDARY))
-                            )
-                        )
-                        vibratePhone()
-                        showToastWithConfetti(this@MainActivity, "Так держать \uD83C\uDF8A")
-                    },
-                    onCancelled = {
-                        // Действие при отмене
-                        Toast.makeText(this@MainActivity, "Заходите еще", Toast.LENGTH_SHORT).show()
-                    }
-                )
-            }
-
-            return true
-        }
-    }
-
+    // --------------------------------------------------------- поиск по тапу
 
     private val searchListener = object : Session.SearchListener {
-
         override fun onSearchResponse(response: Response) {
             try {
                 val firstResult = response.collection.children.firstOrNull()?.obj
                 if (firstResult != null) {
-                    val toponymMetadata = firstResult.metadataContainer?.getItem(ToponymObjectMetadata::class.java)
-
-                    // Строим информационное сообщение
+                    val toponymMetadata =
+                        firstResult.metadataContainer?.getItem(ToponymObjectMetadata::class.java)
                     val message = buildString {
-                        // Название места
-                        append("🔍 Название: ${firstResult.name ?: "не указано"}\n")
-
-                        // Координаты
+                        append("🔍 ${firstResult.name ?: "Без названия"}")
                         firstResult.geometry.firstOrNull()?.point?.let { point ->
-                            append("🌐 Координаты: ${point.latitude}, ${point.longitude}")
+                            append(" · ${"%.5f, %.5f".format(Locale.US, point.latitude, point.longitude)}")
                         }
-
-                        // Адресная информация
                         if (toponymMetadata != null) {
-//                            append("🏠 Адрес: ${toponymMetadata.address?.formattedAddress ?: "не указан"}\n")
-
-                            // Детали адреса
                             toponymMetadata.address?.components?.forEach { component ->
                                 when {
-                                    component.kinds.contains(Address.Component.Kind.DISTRICT) -> {
+                                    component.kinds.contains(Address.Component.Kind.DISTRICT) ->
                                         append("\n- Район: ${component.name}")
-                                    }
-                                    component.kinds.contains(Address.Component.Kind.STREET) -> {
+                                    component.kinds.contains(Address.Component.Kind.STREET) ->
                                         append("\n- Улица: ${component.name}")
-                                    }
-                                    component.kinds.contains(Address.Component.Kind.HOUSE) -> {
+                                    component.kinds.contains(Address.Component.Kind.HOUSE) ->
                                         append("\n- Дом: ${component.name}")
-                                    }
                                 }
                             }
                         }
-
                     }
-
-                    // Выводим в лог
                     Log.d("SearchInfo", message)
-
-                    // Создаем кастомный Toast с прокруткой
-                    showMultiPartToast(applicationContext, message)
-
+                    Snackbar.make(binding.root, message.replace("\n", " · "), Snackbar.LENGTH_LONG)
+                        .setAnchorView(binding.achievementsButton)
+                        .show()
                 } else {
-                    Toast.makeText(applicationContext, "Ничего не найдено", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(applicationContext, R.string.search_nothing, Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 Log.e("SearchError", "Ошибка обработки результатов", e)
-                Toast.makeText(applicationContext, "Ошибка при обработке данных", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, R.string.search_error, Toast.LENGTH_SHORT).show()
             }
         }
 
         override fun onSearchError(error: Error) {
             Log.e(TAG, "Ошибка поиска по тапу: isValid=${error.isValid}")
-            Toast.makeText(applicationContext, "Не удалось получить адрес точки", Toast.LENGTH_SHORT).show()
+            Toast.makeText(applicationContext, R.string.search_failed, Toast.LENGTH_SHORT).show()
         }
     }
-    private fun showMultiPartToast(context: Context, fullMessage: String) {
-        val parts = fullMessage.split("\n")  // Разделяем по строкам
 
-        parts.forEachIndexed { index, part ->
-            Handler(Looper.getMainLooper()).postDelayed({
-                Toast.makeText(context, part, Toast.LENGTH_SHORT).show()
-            }, index * TOAST_PART_DELAY_MS)
-        }
-    }
-    val inputListener = object : InputListener {
+    private val inputListener = object : InputListener {
         override fun onMapTap(map: Map, point: Point) {
             searchSession = searchManager.submit(point, 20, SearchOptions(), searchListener)
         }
 
-        override fun onMapLongTap(map: Map, point: Point) {
-            // Handle long tap ...
-        }
+        override fun onMapLongTap(map: Map, point: Point) {}
     }
 
-    object SelectionManager {
+    private object SelectionManager {
         private var currentSelection: GeoObjectSelectionMetadata? = null
 
         fun handleTap(geoObject: GeoObject?, map: Map) {
             val newSelection = geoObject?.metadataContainer
                 ?.getItem(GeoObjectSelectionMetadata::class.java)
-
             if (newSelection == currentSelection) {
                 map.deselectGeoObject()
                 currentSelection = null
@@ -627,126 +858,14 @@ class MainActivity : AppCompatActivity(), CameraListener {
             }
         }
     }
+
     private val tapListener = GeoObjectTapListener { event ->
-        SelectionManager.handleTap(event.geoObject, binding.mapview.map)
+        SelectionManager.handleTap(event.geoObject, map)
         true
     }
 
-    private fun vibratePhone() {
-        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        if (Build.VERSION.SDK_INT >= 26) {
-            try {
-                val randomNumber = Random.nextInt(1, 255)
-                vibrator.vibrate(VibrationEffect.createOneShot(400, randomNumber))
-            } catch (e: Exception) { // просто так, вибратор на самом деле безопасный
-                Toast.makeText(this, "Не безоопасный вибратор", Toast.LENGTH_SHORT).show()
+    // --------------------------------------------------------------- жизнь
 
-            }
-        } else {
-            vibrator.vibrate(400)
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        val apiKey = BuildConfig.YANDEX_MAPS_API_KEY
-        if (apiKey.isBlank()) {
-            Log.e(TAG, "YANDEX_MAPS_API_KEY не задан — добавьте его в local.properties")
-            Toast.makeText(
-                this,
-                "Не задан ключ Yandex MapKit: добавьте YANDEX_MAPS_API_KEY в local.properties",
-                Toast.LENGTH_LONG
-            ).show()
-            finish()
-            return
-        }
-        MapKitFactory.setApiKey(apiKey)
-        MapKitFactory.initialize(this)
-        binding = ActivityMainBinding.inflate(layoutInflater) // Раздуваем макет только после того, как установили API-ключ
-        setContentView(binding.root) // Размещаем пользовательский интерфейс в экране активности
-
-        // Инициализация cохранения в файлик
-        progressStorage = ProgressStorage(this)
-        loadUserAchievements()
-        loadUserTracePoints()
-        loadUserDistance()
-
-        // Инициализация Fused Location Provider
-        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-        // Получаем слой местоположения пользователя
-        val mapKit = MapKitFactory.getInstance()
-        userLocationLayer = mapKit.createUserLocationLayer(binding.mapview.mapWindow)
-        // Проверяем и запрашиваем разрешения
-
-        // Получаем LocationManager из MapKit
-        locationManager = MapKitFactory.getInstance().createLocationManager()
-        checkLocationPermission()
-        moveToStartLocation() // Перемещаем камеру в определенную область на карте
-        setMarkerInStartLocation() // Устанавливаем маркер на карте
-        setupShowCoords() // Сверху окошечко с текстом координат
-
-        binding.mapview.map.addCameraListener(this) // Добавляем карте слушатель камеры для слежки за изменением величины зума
-        binding.mapview.map.addTapListener(tapListener) // Добавляем карте слушатель тапов по объектам
-        searchManager = SearchFactory.getInstance().createSearchManager(SearchManagerType.ONLINE)
-        binding.mapview.map.addInputListener(inputListener) // Добавляем слушатель тапов по карте с извлечением информации
-
-        binding.mapview.map.isFastTapEnabled = true        // Быстрое нажатие
-
-
-        // gps кнопка слева
-        binding.gpsButton.setOnClickListener {
-            // Действия при нажатии
-            performGpsAction()
-        }
-        binding.coordsButton.setOnClickListener {
-            showCoordinates()
-        }
-        binding.coordsButton.setOnLongClickListener {
-            showResetDialog(
-                this,
-                "Сброс пройденного времени и расстояния",
-                "Для сброса введите код:",
-                "Расстояние и время сброшены",
-                RESET_CODE
-            ) { resetAllDistance() }
-            true
-        }
-
-        binding.achievementsButton.setOnClickListener {
-            activeDialog?.dismiss()
-            activeDialog = showAchievementsDialog(this, AchievementsData.list, userAchievements) { achievement ->
-                activeDialog?.dismiss()
-                activeDialog = showAchievementDetails(this, achievement, userAchievements)
-            }
-            vibratePhone()
-        }
-        binding.achievementsButton.setOnLongClickListener {
-            showResetDialog(
-                this,
-                "Сброс достижений",
-                "Для сброса всех достижений введите код:",
-                "Ачивки сброшены",
-                RESET_CODE
-            ) { resetAllAchievements() }
-            true
-        }
-        // под gps кнопка trace
-        binding.traceButton.setOnClickListener {
-            switchTraceMode()
-        }
-
-        binding.traceButton.setOnLongClickListener {
-            showResetDialog(
-                this,
-                "Сброс следов",
-                "Для сброса следов введите код:",
-                "Следы сброшены",
-                RESET_CODE
-            ) { resetAllTracePoints() }
-            true
-        }
-    }
     override fun onStart() {
         super.onStart()
         if (!::binding.isInitialized) return
@@ -759,187 +878,22 @@ class MainActivity : AppCompatActivity(), CameraListener {
             super.onStop()
             return
         }
-        if (::progressStorage.isInitialized) {
-            progressStorage.saveDistance(userDistance)
-            progressStorage.saveTracePoints(routePoints)
-        }
+        saveJourney()
         binding.mapview.onStop()
         MapKitFactory.getInstance().onStop()
-
         super.onStop()
     }
 
     override fun onDestroy() {
-        // onCreate мог выйти раньше (нет ключа MapKit) — тогда ничего не сохраняем.
         if (::progressStorage.isInitialized && ::binding.isInitialized) {
-            progressStorage.saveDistance(userDistance)
-            progressStorage.saveTracePoints(routePoints)
-
-            binding.mapview.map.removeInputListener(inputListener)
-            binding.mapview.map.removeCameraListener(this)
+            saveJourney()
+            map.removeInputListener(inputListener)
+            map.removeCameraListener(this)
             if (::searchSession.isInitialized) searchSession.cancel()
             activeDialog?.dismiss()
+            nearbySnackbar?.dismiss()
             stopLocationUpdates()
         }
-
         super.onDestroy()
     }
-
-    private fun setupShowCoords() {
-        coordsText = findViewById(R.id.coordsView)
-        coordsText.movementMethod = ScrollingMovementMethod()
-        coordsText.isVisible = false
-        coordsText.setTextColor(Color.WHITE)
-        showCoords = false;
-    }
-
-    private fun showCoordinates() {
-        showCoords = !showCoords
-        if (showCoords){
-            coordsText.isVisible = true
-            Toast.makeText(this, "Показываю", Toast.LENGTH_SHORT).show()
-        } else {
-            coordsText.isVisible = false
-            Toast.makeText(this, "Не показываю", Toast.LENGTH_SHORT).show()
-        }
-    }
-    private fun performGpsAction() {
-        followGPS = !followGPS
-        checkUserLocation()
-
-        if (followGPS) {
-            Toast.makeText(this, "Ищу-ищу.. вроде нашел", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Отключаю движение камеры за стрелкой", Toast.LENGTH_SHORT).show()
-        }
-    }
-    private var traceModeEnabled = false
-    private var routePoints = mutableListOf<Point>()
-
-    private fun switchTraceMode() {
-        traceModeEnabled = !traceModeEnabled
-        if (traceModeEnabled) {
-            addTraceLineToRoute()
-        }
-        routePolyline?.isVisible = traceModeEnabled
-        Toast.makeText(
-            this,
-            if (traceModeEnabled) "Следы ON \uD83D\uDD0D" else "Следы OFF \uD83D\uDD0D",
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-
-    /**
-     * Перерисовывает линию следа по накопленным точкам.
-     *
-     * Держим один PolylineMapObject и обновляем его точки, а не создаём новую
-     * линию на каждое обновление координат: иначе карта забивается объектами,
-     * а геометрия многократно дублируется.
-     */
-    private fun trimTracePoints() {
-        while (routePoints.size > MAX_TRACE_POINTS) {
-            routePoints.removeAt(0)
-        }
-    }
-
-    private fun addTraceLineToRoute() {
-        if (routePoints.size < 2) return
-        trimTracePoints()
-
-        val points = routePoints.toList()
-        val polyline = routePolyline ?: binding.mapview.map.mapObjects
-            .addPolyline(Polyline(points))
-            .also { line ->
-                line.strokeWidth = TRACE_WIDTH
-                line.outlineWidth = TRACE_OUTLINE_WIDTH
-                line.outlineColor = Color.WHITE
-                line.setStrokeColor(TRACE_COLOR)
-                routePolyline = line
-            }
-
-        polyline.geometry = Polyline(points)
-        polyline.isVisible = traceModeEnabled
-    }
-
-    private fun createBitmapFromVector(art: Int): Bitmap? {
-        val drawable = ContextCompat.getDrawable(this, art) ?: return null
-        val bitmap = Bitmap.createBitmap(
-            drawable.intrinsicWidth,
-            drawable.intrinsicHeight,
-            Bitmap.Config.ARGB_8888
-        ) ?: return null
-        val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-        return bitmap
-    }
-
-    private fun setMarkerInStartLocation() {
-        mapObjectCollection = binding.mapview.map.mapObjects // Инициализируем коллекцию различных объектов на карте
-
-        // Добавляем метки в цикле
-        markers.forEachIndexed  { _, marker ->
-            val placemark = mapObjectCollection.addPlacemark().apply {
-                // Настройки внешнего вида метки
-                setIcon(ImageProvider.fromBitmap(createBitmapFromVector(marker.iconRes)))
-                setText(marker.text)
-                setOpacity(0.7f)
-                geometry = marker.position
-            }
-            placemarks.add(placemark)
-            placemark.addTapListener(mapObjectTapListener)
-            placemark.setUserData(marker)
-
-        }
-
-    }
-    private fun moveToStartLocation() {
-        binding.mapview.map.move(
-            CameraPosition(startLocation, zoomValue, 0.0f, 0.0f),
-            Animation(Animation.Type.SMOOTH, 2f),
-            null
-
-
-        )
-    }
-    private val ZOOM_BOUNDARY = 18.0f
-
-    override fun onCameraPositionChanged(
-        map: Map,
-        cameraPosition: CameraPosition,
-        cameraUpdateReason: CameraUpdateReason,
-        finished: Boolean
-    ) {
-        if (!finished) return
-
-        if (cameraUpdateReason == CameraUpdateReason.GESTURES) {
-            // Пользователь сам двигает карту — перестаём следовать за GPS.
-            followGPS = false
-        }
-
-        val closeZoom = cameraPosition.zoom >= ZOOM_BOUNDARY
-        val zoomBoundaryCrossed = closeZoom != (zoomValue >= ZOOM_BOUNDARY)
-        if (zoomBoundaryCrossed) {
-            placemarks.forEachIndexed { index, placemark ->
-                placemark.setIcon(
-                    ImageProvider.fromBitmap(createBitmapFromVector(markerIconFor(index, closeZoom)))
-                )
-            }
-        }
-
-        zoomValue = cameraPosition.zoom
-    }
-
-    /** Иконка метки с учётом прогресса и текущего зума. */
-    private fun markerIconFor(index: Int, closeZoom: Boolean): Int = when {
-        userAchievements.getOrNull(index)?.isUnlocked == true ->
-            if (closeZoom) R.drawable.ic_pin_visited else R.drawable.ic_pin_visited_zoom
-
-        markers.getOrNull(index)?.inside == true ->
-            if (closeZoom) R.drawable.ic_pin_inside else R.drawable.ic_pin_inside_zoom
-
-        closeZoom -> R.drawable.ic_pin_new
-        else -> markers[index].iconRes
-    }
-
 }

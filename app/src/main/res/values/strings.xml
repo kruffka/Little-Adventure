@@ -1,4 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">little_adventure</string>
-    <string name="toolbar_title">Little Adventure</string>
+    <string name="app_name">Little Adventure</string>
+
+    <!-- Категории -->
+    <string name="category_art">Стрит-арт</string>
+    <string name="category_monument">Памятники</string>
+    <string name="category_fun">Развлечения</string>
+    <string name="category_culture">Музеи и театры</string>
+    <string name="category_city">Архитектура</string>
+    <string name="category_other">Точка</string>
+
+    <!-- Общее -->
+    <string name="cd_close">Закрыть</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="secret_description">Секретное 👀</string>
+    <string name="secret_hint">Секретная ачивка. Что это — узнаешь, когда получишь.</string>
+
+    <!-- Онбординг -->
+    <string name="onboarding_subtitle">Прогулки по городу с ачивками</string>
+    <string name="onboarding_feature_map_title">Смотри, что рядом</string>
+    <string name="onboarding_feature_map_text">Муралы, памятники, дворы и виды, мимо которых обычно проходишь.</string>
+    <string name="onboarding_feature_walk_title">Иди и находи</string>
+    <string name="onboarding_feature_walk_text">Точка открывается, когда подходишь к ней ближе 30 метров.</string>
+    <string name="onboarding_feature_medal_title">Собирай ачивки</string>
+    <string name="onboarding_feature_medal_text">Секретные, смешные и те, что заставляют дойти до конца.</string>
+    <string name="onboarding_location_note">Доступ к геолокации спросим при первом входе — без него карта не покажет, где ты.</string>
+    <string name="onboarding_start">Начать прогулку</string>
+
+    <!-- Главный экран -->
+    <string name="cd_gps">Следовать за мной</string>
+    <string name="cd_trace">След маршрута</string>
+    <string name="cd_coords">Координаты и статистика</string>
+    <string name="cd_settings">Настройки</string>
+    <string name="achievements_button">Ачивки</string>
+    <string name="achievements_button_with_count">Ачивки · %1$d/%2$d</string>
+    <string name="stats_time_placeholder">0:00</string>
+    <string name="stats_distance_placeholder">0 м</string>
+    <string name="distance_meters">%1$d м</string>
+    <string name="distance_km">%1$s км</string>
+    <string name="nearby_snackbar">Рядом: «%1$s»</string>
+    <string name="nearby_action">Открыть</string>
+    <string name="nearby_hint">Точка рядом — открой метку, чтобы получить ачивку</string>
+
+    <!-- Карточка точки -->
+    <string name="point_here">Вы на месте — можно получить</string>
+    <string name="point_distance">До точки %1$s</string>
+    <string name="point_move_closer">Подойди ближе: осталось %1$s</string>
+    <string name="point_unlock">Получить ачивку</string>
+    <string name="point_unlocked">Получено %1$s</string>
+    <string name="point_unlocked_no_date">Уже получено</string>
+    <string name="point_inside_hint">Ты в радиусе точки. Нажми кнопку ниже.</string>
+
+    <!-- Праздник -->
+    <string name="celebration_label">Ачивка получена</string>
+    <string name="celebration_button">Круто!</string>
+    <string name="celebration_date">Получено %1$s</string>
+
+    <!-- Ачивки -->
+    <string name="achievements_title">Ачивки</string>
+    <string name="achievements_city_format">%1$s · %2$s</string>
+    <string name="filter_all">Все</string>
+    <string name="filter_unlocked">Полученные</string>
+    <string name="filter_secret">Секретные</string>
+    <string name="progress_count">%1$d из %2$d</string>
+    <string name="progress_percent">Получено %1$d%%</string>
+    <string name="progress_nearby">Рядом сейчас: %1$d</string>
+    <string name="achievement_meta_locked">%1$s · не получено</string>
+    <string name="achievement_meta_unlocked">%1$s · %2$s</string>
+    <string name="achievement_empty">Здесь пока пусто</string>
+
+    <!-- Настройки -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_city">Город</string>
+    <string name="settings_city_soon">Другие города добавим позже — пока доступен один.</string>
+    <string name="settings_progress">Прогресс</string>
+    <string name="settings_reset_achievements">Сбросить ачивки</string>
+    <string name="settings_reset_achievements_summary">Галочки и даты получения вернутся в начало</string>
+    <string name="settings_reset_journey">Сбросить след и счётчик</string>
+    <string name="settings_reset_journey_summary">Удалить нарисованный след, метры и время</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_about_version">Little Adventure %1$s</string>
+    <string name="settings_about_license">Код открытый, лицензия MIT</string>
+    <string name="settings_about_credits">Карта — Yandex MapKit. Иконки — Material Symbols (Apache 2.0).</string>
+    <string name="settings_about_repo">github.com/kruffka/little_adventure</string>
+    <string name="reset_confirm_title">Точно сбросить?</string>
+    <string name="reset_confirm_achievements">Все полученные ачивки будут удалены.</string>
+    <string name="reset_confirm_journey">След, пройденные метры и время будут удалены.</string>
+    <string name="reset_confirm_positive">Сбросить</string>
+    <string name="reset_done_achievements">Ачивки сброшены</string>
+    <string name="reset_done_journey">След и счётчик сброшены</string>
+    <string name="city_selected_toast">Город: %1$s</string>
+
+    <!-- Сообщения -->
+    <string name="location_permission_needed">Для прогулки нужен доступ к геолокации</string>
+    <string name="location_permission_denied">Без геолокации приложение не сможет вести тебя по точкам</string>
+    <string name="location_unavailable">Местоположение недоступно</string>
+    <string name="search_failed">Не удалось получить адрес точки</string>
+    <string name="search_nothing">Ничего не найдено</string>
+    <string name="search_error">Ошибка при обработке данных</string>
+    <string name="coordinates_on">Координаты включены</string>
+    <string name="coordinates_off">Координаты выключены</string>
+    <string name="follow_on">Следую за тобой</string>
+    <string name="follow_off">Камера больше не следит за тобой</string>
+    <string name="trace_on">След включён</string>
+    <string name="trace_off">След выключен</string>
+    <string name="achievement_unlocked_toast">Так держать 🎉</string>
+    <string name="map_key_missing">Не задан ключ Yandex MapKit: добавьте YANDEX_MAPS_API_KEY в local.properties</string>
+    <string name="waiting_for_location">Ищу тебя на карте…</string>
 </resources>

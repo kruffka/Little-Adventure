@@ -1,94 +1,202 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".MainActivity"
-    tools:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar">
+    android:background="?attr/colorSurface">
 
-    <!-- MapView занимает весь экран -->
     <com.yandex.mapkit.mapview.MapView
         android:id="@+id/mapview"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/coordsView"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-            app:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-            android:background="@color/design_default_color_primary_dark"
-            android:scrollbars ="vertical"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:fitsSystemWindows="true"/>
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/gpsButton"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/ic_gps_button"
-            android:layout_centerVertical="true"
-            android:layout_alignParentRight="true"
-            android:layout_marginBottom="16dp"/>
-
-    </com.yandex.mapkit.mapview.MapView>
-
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appBar"
+    <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true">
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingTop="12dp">
 
-        <RelativeLayout
+        <LinearLayout
+            android:id="@+id/topRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/design_default_color_primary_dark">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
 
-            <!-- Кнопки Слева -->
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/achievementsButton"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:layout_alignParentLeft="true"
-                android:background="@drawable/achievements"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="32dp"/>
-
-            <!-- TextView слева -->
-            <TextView
-                android:id="@+id/titleText"
+            <LinearLayout
+                android:id="@+id/cityChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerHorizontal="true"
-                android:layout_centerVertical="true"
-                android:layout_toRightOf="@+id/achievementsButton"
-                android:text="Little Adventure"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:paddingBottom="24dp"/>
+                android:background="@drawable/bg_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
 
-            <!-- Кнопки справа -->
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/coordsButton"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:layout_marginHorizontal="8dp"
-                android:layout_marginBottom="16dp"
-                android:layout_toLeftOf="@id/traceButton"
-                android:background="@drawable/ic_show_coords_button" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_ui_city"
+                    android:contentDescription="@null"
+                    android:tint="@color/brand_teal" />
 
-            <androidx.appcompat.widget.AppCompatButton
+                <TextView
+                    android:id="@+id/cityName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:textColor="@color/overlay_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/settingsButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_round_button"
+                android:contentDescription="@string/cd_settings"
+                android:padding="12dp"
+                android:src="@drawable/ic_ui_settings"
+                android:tint="@color/overlay_text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/statsPill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_ui_clock"
+                android:tint="@color/overlay_text_muted" />
+
+            <TextView
+                android:id="@+id/statsTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="@string/stats_time_placeholder"
+                android:textColor="@color/overlay_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="14dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_ui_walk"
+                android:tint="@color/overlay_text_muted" />
+
+            <TextView
+                android:id="@+id/statsDistance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="@string/stats_distance_placeholder"
+                android:textColor="@color/overlay_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/coordsView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_panel"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="2dp"
+            android:padding="14dp"
+            android:textColor="@color/overlay_text"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="16dp"
+            android:orientation="vertical">
+
+            <ImageButton
                 android:id="@+id/traceButton"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:layout_alignParentRight="true"
-                android:background="@drawable/ic_trace_button" />
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_round_button"
+                android:contentDescription="@string/cd_trace"
+                android:padding="12dp"
+                android:src="@drawable/ic_ui_trace"
+                android:tint="@color/overlay_text" />
 
-        </RelativeLayout>
+            <ImageButton
+                android:id="@+id/coordsButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_round_button"
+                android:contentDescription="@string/cd_coords"
+                android:padding="12dp"
+                android:src="@drawable/ic_ui_coords"
+                android:tint="@color/overlay_text" />
+        </LinearLayout>
 
-    </com.google.android.material.appbar.AppBarLayout>
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/achievementsButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="2dp"
+            android:text="@string/achievements_button"
+            android:textColor="@color/brand_white"
+            app:backgroundTint="@color/brand_navy"
+            app:icon="@drawable/ic_ui_achievements"
+            app:iconTint="@color/brand_white" />
 
-</RelativeLayout>
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/gpsButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@string/cd_gps"
+            app:backgroundTint="@color/brand_teal"
+            app:tint="@color/brand_white"
+            app:srcCompat="@drawable/ic_ui_gps" />
+    </FrameLayout>
+
+</FrameLayout>

@@ -29,8 +29,8 @@ android {
         applicationId = "com.example.little_adventure"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -75,4 +75,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
 
     implementation("nl.dionsegijn:konfetti:1.3.2")
+
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.core:core-splashscreen:1.0.1")
 }
