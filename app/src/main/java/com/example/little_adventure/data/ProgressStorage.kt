@@ -32,16 +32,42 @@ class ProgressStorage(context: Context, private val city: City) {
     fun loadAchievements(): List<AchievementProgress> {
         val json = prefs.getString(key(KEY_ACHIEVEMENTS), null)
             ?: legacyString(KEY_ACHIEVEMENTS_LEGACY)
-            ?: return emptyAchievements()
         val type = object : TypeToken<List<AchievementProgress>>() {}.type
-        val saved = runCatching { gson.fromJson<List<AchievementProgress>>(json, type) }.getOrNull()
-        return when {
+        val saved = json?.let {
+            runCatching { gson.fromJson<List<AchievementProgress>>(it, type) }.getOrNull()
+        }
+        val base = when {
             saved == null -> emptyAchievements()
             saved.size == placesCount -> saved
             saved.size < placesCount ->
                 saved + List(placesCount - saved.size) { AchievementProgress() }
             else -> emptyAchievements()
         }
+        return mergeLegacySolnechny(base)
+    }
+
+    /**
+     * Солнечный раньше был отдельным городом, теперь его 14 точек дописаны в
+     * конец Сургута (id 30..43). Переносим полученные там ачивки, чтобы прогресс
+     * не пропал после объединения; перенос идемпотентный.
+     */
+    private fun mergeLegacySolnechny(base: List<AchievementProgress>): List<AchievementProgress> {
+        if (city.id != CityCatalog.SURGUT_CITY_ID) return base
+        val json = prefs.getString(SOLNECHNY_ACHIEVEMENTS_KEY, null) ?: return base
+        val type = object : TypeToken<List<AchievementProgress>>() {}.type
+        val old = runCatching { gson.fromJson<List<AchievementProgress>>(json, type) }.getOrNull()
+            ?: return base
+        val merged = base.toMutableList()
+        var changed = false
+        old.forEachIndexed { index, progress ->
+            val target = SOLNECHNY_OFFSET + index
+            if (progress.isUnlocked && target < merged.size && !merged[target].isUnlocked) {
+                merged[target] = progress.copy()
+                changed = true
+            }
+        }
+        if (changed) saveAchievements(merged)
+        return merged
     }
 
     fun saveTracePoints(points: MutableList<Point>) {
@@ -84,5 +110,7 @@ class ProgressStorage(context: Context, private val city: City) {
         const val KEY_ACHIEVEMENTS_LEGACY = "userAchievements"
         const val KEY_TRACE_LEGACY = "userTraceRoute"
         const val KEY_DISTANCE_LEGACY = "userDistance"
+        const val SOLNECHNY_ACHIEVEMENTS_KEY = "solnechny_achievements"
+        const val SOLNECHNY_OFFSET = 30
     }
 }

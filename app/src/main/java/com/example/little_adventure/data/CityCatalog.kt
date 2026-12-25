@@ -1,7 +1,6 @@
 package com.example.little_adventure.data
 
 import com.example.little_adventure.data.cities.NovosibirskCity
-import com.example.little_adventure.data.cities.SolnechnyCity
 import com.example.little_adventure.data.cities.SurgutCity
 import com.example.little_adventure.model.City
 
@@ -14,8 +13,12 @@ import com.example.little_adventure.model.City
  */
 object CityCatalog {
     const val DEFAULT_CITY_ID = "novosibirsk"
+    const val SURGUT_CITY_ID = "surgut"
 
-    val cities: List<City> = listOf(NovosibirskCity, SurgutCity, SolnechnyCity)
+    /** Раньше Солнечный был отдельным городом; теперь его точки входят в Сургут. */
+    const val LEGACY_SOLNECHNY_CITY_ID = "solnechny"
+
+    val cities: List<City> = listOf(NovosibirskCity, SurgutCity)
 
     fun byId(id: String): City? = cities.firstOrNull { it.id == id }
 
