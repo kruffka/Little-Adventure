@@ -9,33 +9,69 @@ import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import com.example.little_adventure.R
 import com.example.little_adventure.databinding.ItemAchievementBinding
+import com.example.little_adventure.databinding.ItemAchievementSectionBinding
 import com.example.little_adventure.model.AchievementProgress
 import com.example.little_adventure.model.Place
+import com.example.little_adventure.model.PlaceCategory
 
-/** Список ачивок: карточка с иконкой категории, описанием и статусом. */
+/** Строка списка ачивок: заголовок категории или карточка точки. */
+sealed class AchievementRow {
+    data class Header(val category: PlaceCategory, val count: Int) : AchievementRow()
+    data class Item(val place: Place) : AchievementRow()
+}
+
+/** Список ачивок, сгруппированный по категориям. */
 class AchievementAdapter(
     private val context: Context,
     private val progress: List<AchievementProgress>,
     private val onClick: (Place) -> Unit
-) : RecyclerView.Adapter<AchievementAdapter.Holder>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    private var items: List<Place> = emptyList()
+    private var rows: List<AchievementRow> = emptyList()
 
-    fun submit(newItems: List<Place>) {
-        items = newItems
+    fun submit(newRows: List<AchievementRow>) {
+        rows = newRows
         notifyDataSetChanged()
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
-        Holder(ItemAchievementBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun getItemViewType(position: Int): Int = when (rows[position]) {
+        is AchievementRow.Header -> TYPE_HEADER
+        is AchievementRow.Item -> TYPE_ITEM
+    }
 
-    override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(items[position])
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == TYPE_HEADER) {
+            HeaderHolder(ItemAchievementSectionBinding.inflate(inflater, parent, false))
+        } else {
+            ItemHolder(ItemAchievementBinding.inflate(inflater, parent, false))
+        }
+    }
 
-    override fun getItemCount(): Int = items.size
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = rows[position]) {
+            is AchievementRow.Header -> (holder as HeaderHolder).bind(row)
+            is AchievementRow.Item -> (holder as ItemHolder).bind(row.place)
+        }
+    }
 
-    inner class Holder(private val binding: ItemAchievementBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+    override fun getItemCount(): Int = rows.size
 
+    inner class HeaderHolder(
+        private val binding: ItemAchievementSectionBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(header: AchievementRow.Header) {
+            val color = PlaceUi.categoryColor(context, header.category)
+            binding.sectionIcon.setImageResource(PlaceUi.categoryIconRes(header.category))
+            binding.sectionIcon.imageTintList = ColorStateList.valueOf(color)
+            binding.sectionTitle.text = PlaceUi.categoryLabel(context, header.category)
+            binding.sectionCount.text = header.count.toString()
+        }
+    }
+
+    inner class ItemHolder(
+        private val binding: ItemAchievementBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(place: Place) {
             val state = progress.getOrNull(place.id)
             val unlocked = state?.isUnlocked == true
@@ -77,5 +113,10 @@ class AchievementAdapter(
 
             binding.root.setOnClickListener { onClick(place) }
         }
+    }
+
+    private companion object {
+        const val TYPE_HEADER = 0
+        const val TYPE_ITEM = 1
     }
 }

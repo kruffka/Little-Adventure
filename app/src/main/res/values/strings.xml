@@ -50,6 +50,12 @@
     <string name="point_unlocked">Получено %1$s</string>
     <string name="point_unlocked_no_date">Уже получено</string>
     <string name="point_inside_hint">Ты в радиусе точки. Нажми кнопку ниже.</string>
+    <string name="manual_unlock_button">Я уже был здесь</string>
+    <string name="manual_unlock_title">Отметить вручную</string>
+    <string name="manual_unlock_message">Введи код, чтобы открыть ачивку без прогулки до точки.</string>
+    <string name="manual_unlock_hint">Код</string>
+    <string name="manual_unlock_confirm">Открыть</string>
+    <string name="manual_unlock_wrong_code">Неверный код</string>
 
     <!-- Праздник -->
     <string name="celebration_label">Ачивка получена</string>
@@ -62,6 +68,7 @@
     <string name="filter_all">Все</string>
     <string name="filter_unlocked">Полученные</string>
     <string name="filter_secret">Секретные</string>
+    <string name="filter_type_all">Все типы</string>
     <string name="progress_count">%1$d из %2$d</string>
     <string name="progress_percent">Получено %1$d%%</string>
     <string name="progress_nearby">Рядом сейчас: %1$d</string>

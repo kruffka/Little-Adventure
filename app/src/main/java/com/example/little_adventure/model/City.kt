@@ -8,5 +8,6 @@ data class City(
     val name: String,
     val subtitle: String,
     val center: Point,
+    val initialZoom: Float = 13f,
     val places: List<Place>
 )

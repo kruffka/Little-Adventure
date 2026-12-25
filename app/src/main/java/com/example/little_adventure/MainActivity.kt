@@ -107,6 +107,9 @@ class MainActivity : AppCompatActivity(), CameraListener {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 1001
         private val UNLOCK_DATE_FORMAT: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+        /** MapKit инициализируется один раз на процесс: повторный setApiKey падает. */
+        private var mapKitInitialized = false
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -131,13 +134,14 @@ class MainActivity : AppCompatActivity(), CameraListener {
     private var traceModeEnabled = false
     private var followGPS = false
     private var showCoords = false
-    private var zoomValue = 13.0f
+    private var zoomValue = 13f
     private var labelsVisible = false
     private var lastLocation: Point? = null
     private var lastAccuracy = 0.0
     private var lastSpeedKph = 0
     private var prevLocation: Point? = null
     private var lastCallTime = 0L
+    private var locationUpdatesActive = false
 
     private val places: List<Place> get() = city.places
     private val map: Map get() = binding.mapview.mapWindow.map
@@ -164,8 +168,11 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        MapKitFactory.setApiKey(apiKey)
-        MapKitFactory.initialize(this)
+        if (!mapKitInitialized) {
+            MapKitFactory.setApiKey(apiKey)
+            MapKitFactory.initialize(this)
+            mapKitInitialized = true
+        }
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -176,6 +183,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
 
         appPreferences = AppPreferences(this)
         city = appPreferences.currentCity()
+        zoomValue = city.initialZoom
         progressStorage = ProgressStorage(this, city)
         locationChecker = LocationChecker(places)
         userAchievements = List(places.size) { AchievementProgress() }
@@ -472,21 +480,22 @@ class MainActivity : AppCompatActivity(), CameraListener {
         }
     }
 
-    private fun startLocationUpdates() {
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED &&
-            ActivityCompat.checkSelfPermission(
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+            ) == PackageManager.PERMISSION_GRANTED
 
-        // Точность 5 м, обновление не чаще раза в 5 секунд, без фонового режима:
-        // отдельного foreground-сервиса в приложении нет.
+    private fun startLocationUpdates() {
+        if (!hasLocationPermission() || locationUpdatesActive) return
+
+        // Точность 5 м, обновление не чаще раза в 5 секунд. Подписка живёт
+        // только пока приложение на переднем плане: в onStop она снимается,
+        // чтобы не тратить батарею в фоне.
         locationManager.subscribeForLocationUpdates(
             5.0,
             5_000L,
@@ -496,10 +505,13 @@ class MainActivity : AppCompatActivity(), CameraListener {
             locationListener
         )
         locationManager.requestSingleUpdate(locationListener)
+        locationUpdatesActive = true
     }
 
     private fun stopLocationUpdates() {
+        if (!locationUpdatesActive) return
         locationManager.unsubscribe(locationListener)
+        locationUpdatesActive = false
     }
 
     private fun checkLocationPermission() {
@@ -871,6 +883,7 @@ class MainActivity : AppCompatActivity(), CameraListener {
         if (!::binding.isInitialized) return
         MapKitFactory.getInstance().onStart()
         binding.mapview.onStart()
+        if (hasLocationPermission()) startLocationUpdates()
     }
 
     override fun onStop() {
@@ -878,6 +891,11 @@ class MainActivity : AppCompatActivity(), CameraListener {
             super.onStop()
             return
         }
+        // Свёрнутое приложение не ведёт прогулку: снимаем подписку на геолокацию,
+        // чтобы не жечь батарею. Время и расстояние в фоне не считаются.
+        stopLocationUpdates()
+        prevLocation = null
+        lastCallTime = 0L
         saveJourney()
         binding.mapview.onStop()
         MapKitFactory.getInstance().onStop()

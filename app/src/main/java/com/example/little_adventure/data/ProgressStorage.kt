@@ -11,9 +11,10 @@ import com.yandex.mapkit.geometry.Point
 /**
  * Локальное хранилище прогресса прогулки (SharedPreferences + JSON).
  *
- * Ключи привязаны к городу, поэтому у Новосибирска и будущих городов прогресс
- * независимый. id точек позиционные: индекс в списке = id. Если каталог города
- * обновили и количество точек изменилось, сохранённый прогресс сбрасывается.
+ * Ключи привязаны к городу, поэтому у городов прогресс независимый. id точек
+ * позиционные: индекс в списке = id. Если точки дописали в конец, старый прогресс
+ * сохраняется, а новые просто остаются пустыми. Если точек стало меньше
+ * (удаление/перестановка), прогресс сбрасывается.
  *
  * Для Новосибирска поддерживается миграция со старых ключей без префикса.
  */
@@ -34,7 +35,13 @@ class ProgressStorage(context: Context, private val city: City) {
             ?: return emptyAchievements()
         val type = object : TypeToken<List<AchievementProgress>>() {}.type
         val saved = runCatching { gson.fromJson<List<AchievementProgress>>(json, type) }.getOrNull()
-        return if (saved != null && saved.size == placesCount) saved else emptyAchievements()
+        return when {
+            saved == null -> emptyAchievements()
+            saved.size == placesCount -> saved
+            saved.size < placesCount ->
+                saved + List(placesCount - saved.size) { AchievementProgress() }
+            else -> emptyAchievements()
+        }
     }
 
     fun saveTracePoints(points: MutableList<Point>) {

@@ -1,6 +1,8 @@
 package com.example.little_adventure.data
 
 import com.example.little_adventure.data.cities.NovosibirskCity
+import com.example.little_adventure.data.cities.SolnechnyCity
+import com.example.little_adventure.data.cities.SurgutCity
 import com.example.little_adventure.model.City
 
 /**
@@ -13,7 +15,7 @@ import com.example.little_adventure.model.City
 object CityCatalog {
     const val DEFAULT_CITY_ID = "novosibirsk"
 
-    val cities: List<City> = listOf(NovosibirskCity)
+    val cities: List<City> = listOf(NovosibirskCity, SurgutCity, SolnechnyCity)
 
     fun byId(id: String): City? = cities.firstOrNull { it.id == id }
 

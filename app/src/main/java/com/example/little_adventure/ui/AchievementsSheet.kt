@@ -11,6 +11,7 @@ import com.example.little_adventure.databinding.SheetAchievementsBinding
 import com.example.little_adventure.model.AchievementProgress
 import com.example.little_adventure.model.City
 import com.example.little_adventure.model.Place
+import com.example.little_adventure.model.PlaceCategory
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
@@ -51,18 +52,39 @@ fun showAchievementsSheet(
     }
 
     fun applyFilter() {
-        val filtered = when (binding.filterGroup.checkedChipId) {
+        val byStatus = when (binding.filterGroup.checkedChipId) {
             R.id.chipUnlocked -> city.places.filter { progress.getOrNull(it.id)?.isUnlocked == true }
             R.id.chipSecret -> city.places.filter { it.isSecret }
             else -> city.places
         }
-        adapter.submit(filtered)
-        val empty = filtered.isEmpty()
+        val category = when (binding.typeGroup.checkedChipId) {
+            R.id.chipTypeArt -> PlaceCategory.ART
+            R.id.chipTypeMonument -> PlaceCategory.MONUMENT
+            R.id.chipTypeFun -> PlaceCategory.FUN
+            R.id.chipTypeCulture -> PlaceCategory.CULTURE
+            R.id.chipTypeCity -> PlaceCategory.CITY
+            else -> null
+        }
+        val filtered = if (category == null) byStatus else byStatus.filter { it.category == category }
+
+        val rows = mutableListOf<AchievementRow>()
+        val categories = if (category != null) listOf(category) else PlaceCategory.values().toList()
+        categories.forEach { current ->
+            val items = filtered.filter { it.category == current }
+            if (items.isNotEmpty()) {
+                rows.add(AchievementRow.Header(current, items.size))
+                items.forEach { rows.add(AchievementRow.Item(it)) }
+            }
+        }
+
+        adapter.submit(rows)
+        val empty = rows.isEmpty()
         binding.emptyText.visibility = if (empty) View.VISIBLE else View.GONE
         binding.achievementsRecycler.visibility = if (empty) View.GONE else View.VISIBLE
     }
 
     binding.filterGroup.setOnCheckedChangeListener { _, _ -> applyFilter() }
+    binding.typeGroup.setOnCheckedChangeListener { _, _ -> applyFilter() }
     applyFilter()
     binding.achievementsCloseButton.setOnClickListener { dialog.dismiss() }
 
