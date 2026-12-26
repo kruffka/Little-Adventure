@@ -12,9 +12,9 @@
 
 ## Скриншоты
 
-| Онбординг | Карта и кластеры | Карточка точки |
+| Онбординг | Карта и след | Карточка точки |
 |---|---|---|
-| ![Онбординг](docs/screenshots/01-onboarding.png) | ![Карта](docs/screenshots/02-main.png) | ![Точка](docs/screenshots/03-point.png) |
+| ![Онбординг](docs/screenshots/01-onboarding.png) | ![Карта со следом](docs/screenshots/02-main.png) | ![Точка](docs/screenshots/03-point.png) |
 
 | Ачивка получена | Список ачивок | Настройки |
 |---|---|---|
