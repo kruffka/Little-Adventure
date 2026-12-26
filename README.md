@@ -22,7 +22,7 @@
 
 | Сургут | Ручное открытие | Координаты и статистика |
 |---|---|---|
-| ![Сургут](docs/screenshots/07-surgut.png) | ![Ручное открытие](docs/screenshots/08-manual.png) | ![Координаты](docs/screenshots/09-coords.png) |
+| ![Сургут](docs/screenshots/07-surgut.png) | ![Ручное открытие](docs/screenshots/08-manual.png) | ![Сургут: маршрут и координаты](docs/screenshots/09-coords.png) |
 
 ## Как играть
 
